@@ -2,22 +2,21 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Diff &amp; Merge</title>
 
-  <link rel="stylesheet"
-    href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.12/codemirror.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.12/codemirror.min.css">
+  <link rel="stylesheet" href="style.css">
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.12/codemirror.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.12/mode/javascript/javascript.min.js"></script>
   <script src="https://unpkg.com/diff-match-patch@1.0.5"></script>
 
-  <style>
-    body {
-      font-family: Arial, sans-serif;
-      padding: 20px;
-      margin: 0;
-      color: #222;
+<style>
+    /* Functional styling for diff-merge */
+    h3 {
+        color: var(--primary);
+        margin-top: 0;
     }
 
     .editor-container {
@@ -32,16 +31,17 @@
     }
 
     .CodeMirror {
-      border: 1px solid #ccc;
+      border: 1px solid var(--border);
       height: 350px;
       font-size: 14px;
+      background: var(--surface);
+      border-radius: 4px;
     }
 
     .CodeMirror-focused {
-      border-color: #4285f4;
+      border-color: var(--primary);
     }
 
-    /* Inline difference highlighting */
     .diff-left {
       background: #ffcaca;
       border-bottom: 2px solid #dc3545;
@@ -62,7 +62,6 @@
       background: #a5edb0;
     }
 
-    /* Clickable controls at insertion/deletion positions */
     .merge-anchor {
       display: inline-block;
       cursor: pointer;
@@ -85,28 +84,19 @@
     }
 
     .diff-block {
-      border: 1px solid #ccc;
-      border-radius: 4px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
       padding: 12px;
       margin: 10px 0;
       overflow-wrap: anywhere;
+      box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05);
     }
 
-    .equal {
-      background: #f4f4f4;
-    }
-
-    .insert {
-      background: #effff0;
-    }
-
-    .delete {
-      background: #fff0f0;
-    }
-
-    .change {
-      background: #fff8df;
-    }
+    .equal { background: #f4f4f4; }
+    .insert { background: #effff0; }
+    .delete { background: #fff0f0; }
+    .change { background: #fff8df; }
 
     .diff-heading {
       display: flex;
@@ -119,9 +109,9 @@
     .line-info {
       font-size: 12px;
       font-weight: normal;
-      color: #444;
+      color: var(--text);
       background: rgba(255, 255, 255, 0.7);
-      border: 1px solid #ddd;
+      border: 1px solid var(--border);
       border-radius: 4px;
       padding: 3px 7px;
     }
@@ -137,10 +127,20 @@
       margin: 4px 8px 4px 0;
       padding: 7px 12px;
       cursor: pointer;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--text);
+      transition: all 0.2s;
+    }
+    
+    button:hover {
+      border-color: var(--primary);
+      color: var(--primary);
     }
 
     .status {
-      color: #555;
+      color: var(--text);
       margin: 8px 0;
       font-size: 14px;
     }
@@ -158,13 +158,8 @@
       border-radius: 3px;
     }
 
-    .legend-left {
-      background: #ffcaca;
-    }
-
-    .legend-right {
-      background: #c9f7ce;
-    }
+    .legend-left { background: #ffcaca; }
+    .legend-right { background: #c9f7ce; }
 
     @media (max-width: 700px) {
       .editor-container {
@@ -175,43 +170,46 @@
 </head>
 
 <body>
-  <h2>Diff &amp; Merge</h2>
+  <div class="container">
+    <h1>Diff &amp; Merge</h1>
+    <a href="index.html" class="back-link">&larr; Back to Directory</a>
 
-  <p>
-    Click red text to apply the left version to the right.
-    Click green text to apply the right version to the left.
-    At empty positions, use the small merge controls.
-    The editors scroll together, and each difference shows its line numbers.
-  </p>
+    <p>
+      Click red text to apply the left version to the right.
+      Click green text to apply the right version to the left.
+      At empty positions, use the small merge controls.
+      The editors scroll together, and each difference shows its line numbers.
+    </p>
 
-  <div class="legend">
-    <span class="legend-left">Left version</span>
-    <span class="legend-right">Right version</span>
-  </div>
+    <div class="legend">
+      <span class="legend-left">Left version</span>
+      <span class="legend-right">Right version</span>
+    </div>
 
-  <div class="editor-container">
-    <div class="editor-box">
-      <h3>Left</h3>
-      <textarea id="leftEditor">Hello world!
+    <div class="editor-container">
+      <div class="editor-box">
+        <h3>Left</h3>
+        <textarea id="leftEditor">Hello world!
 
 Color: blue
 
 This is the left version.</textarea>
-    </div>
+      </div>
 
-    <div class="editor-box">
-      <h3>Right</h3>
-      <textarea id="rightEditor">Hello brave world!
+      <div class="editor-box">
+        <h3>Right</h3>
+        <textarea id="rightEditor">Hello brave world!
 
 Color: red
 
 This is the right version.</textarea>
+      </div>
     </div>
-  </div>
 
-  <h3>Differences</h3>
-  <div id="diffList"></div>
-  <div id="status" class="status">Ready.</div>
+    <h3>Differences</h3>
+    <div id="diffList"></div>
+    <div id="status" class="status">Ready.</div>
+  </div>
 
   <script>
     let leftCM, rightCM;
