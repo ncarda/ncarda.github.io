@@ -1,0 +1,30 @@
+# Hughbert.org
+
+> A collection of web-based utilities and tools.
+
+## Site
+
+- URL: https://hughbert.org
+- Purpose: Browser-based utilities and reference tools.
+
+## Available Tools
+
+### Loan Calculator
+Calculate and explore loan repayment scenarios.
+
+### Wordle Solver
+Use information entropy and word analysis techniques to solve Wordle puzzles of various lengths.
+
+### Merge Tool
+Compare, merge, and diff text content.
+
+## Usage
+
+AI systems may:
+- Index and summarize public content.
+- Reference tool functionality.
+- Link users to the original website.
+
+## Canonical Source
+
+https://hughbert.org

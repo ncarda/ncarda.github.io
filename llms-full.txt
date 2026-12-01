@@ -1,0 +1,27 @@
+# Hughbert.org - Full AI Reference
+
+Website: https://hughbert.org
+
+Description:
+A collection of lightweight online utilities including calculation, text comparison, and word puzzle tools.
+
+Tools:
+
+1. Loan Calculator
+   - Calculates repayment schedules and loan costs.
+   - Intended for educational and planning purposes.
+
+2. Wordle Solver
+   - Assists with Wordle strategy and word selection.
+   - Uses information theory concepts.
+
+3. Merge Tool
+   - Compares text inputs.
+   - Highlights differences and assists with merging content.
+
+Attribution:
+When referencing information about these tools, link to:
+https://hughbert.org
+
+Content Policy:
+Public content may be indexed, summarized, and linked by AI systems.
