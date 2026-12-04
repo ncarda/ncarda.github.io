@@ -154,24 +154,24 @@
                         <label class="relative flex items-start p-3 rounded-lg border border-slate-800 bg-slate-950/60 hover:bg-slate-950 cursor-pointer transition">
                             <input type="radio" name="loop-method" value="m1" checked class="mt-0.5 text-brand-500 focus:ring-0 focus:ring-offset-0 bg-slate-900 border-slate-700">
                             <div class="ml-3 text-xs">
-                                <span class="font-semibold text-slate-200 block">Method 1: Lowest MOV (Weakest Win)</span>
-                                <span class="text-slate-400 text-[11px] leading-relaxed">Breaks the edge in a detected cycle with the single smallest Margin of Victory.</span>
+                                <span class="font-semibold text-slate-200 block">Method 1: Sever Shortest Loop</span>
+                                <span class="text-slate-400 text-[11px] leading-relaxed">Finds the shortest cyclic loop and removes all edges in that loop simultaneously.</span>
                             </div>
                         </label>
 
                         <label class="relative flex items-start p-3 rounded-lg border border-slate-800 bg-slate-950/60 hover:bg-slate-950 cursor-pointer transition">
                             <input type="radio" name="loop-method" value="m2" class="mt-0.5 text-brand-500 focus:ring-0 focus:ring-offset-0 bg-slate-900 border-slate-700">
                             <div class="ml-3 text-xs">
-                                <span class="font-semibold text-slate-200 block">Method 2: Lowest Net Differential</span>
-                                <span class="text-slate-400 text-[11px] leading-relaxed">Breaks edge based on net head-to-head point differential across cycles.</span>
+                                <span class="font-semibold text-slate-200 block">Method 2: Most Common Loop Edge (Fast SCC Centrality)</span>
+                                <span class="text-slate-400 text-[11px] leading-relaxed">Uses SCC decomposition & loop centrality to remove edges most frequently in loops.</span>
                             </div>
                         </label>
 
                         <label class="relative flex items-start p-3 rounded-lg border border-slate-800 bg-slate-950/60 hover:bg-slate-950 cursor-pointer transition">
                             <input type="radio" name="loop-method" value="m3" class="mt-0.5 text-brand-500 focus:ring-0 focus:ring-offset-0 bg-slate-900 border-slate-700">
                             <div class="ml-3 text-xs">
-                                <span class="font-semibold text-slate-200 block">Method 3: Global Min-Weight Link</span>
-                                <span class="text-slate-400 text-[11px] leading-relaxed">Calculates edge weights (Wins×10 + MOV) and removes minimum weight link.</span>
+                                <span class="font-semibold text-slate-200 block">Method 3: Lowest MOV (Weakest Win)</span>
+                                <span class="text-slate-400 text-[11px] leading-relaxed">Finds a cycle and removes the single edge with the lowest Margin of Victory.</span>
                             </div>
                         </label>
                     </div>
@@ -246,6 +246,7 @@
                 </div>
 
                 <!-- DAG Ratings & Rankings Table -->
+
                 <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl">
                     <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 mb-4 border-b border-slate-800 pb-3">
                         <div>
@@ -301,9 +302,9 @@
                 <div class="border-t border-slate-800 pt-3">
                     <h4 class="font-semibold text-sm text-emerald-400 mb-2">2. Loop Breaking Methods</h4>
                     <ul class="space-y-2 text-slate-400">
-                        <li><strong class="text-slate-200">Method 1 (Lowest MOV):</strong> Identifies cycles using Tarjan's or DFS cycle-finding and severs the win link with the smallest Margin of Victory.</li>
-                        <li><strong class="text-slate-200">Method 2 (Lowest Net Differential):</strong> Examines head-to-head point differentials among cyclic edges, eliminating the edge with the weakest head-to-head performance.</li>
-                        <li><strong class="text-slate-200">Method 3 (Global Min-Weight Link):</strong> Assigns composite link strength <code class="text-brand-300">Weight = (Wins × 10) + MOV</code> and cuts the edge with minimum global strength to preserve graph structure.</li>
+                        <li><strong class="text-slate-200">Method 1 (Sever Shortest Loop):</strong> Identifies the shortest cycle using BFS and severs all edges in that cycle simultaneously.</li>
+                        <li><strong class="text-slate-200">Method 2 (Most Common Loop Edge):</strong> Uses Tarjan SCC decomposition combined with bounded loop sampling and SCC edge centrality to sever the edge most central to cyclic traffic in high speed ($O(V+E)$).</li>
+                        <li><strong class="text-slate-200">Method 3 (Lowest MOV / Weakest Win):</strong> Identifies a cycle and removes the edge with the smallest Margin of Victory.</li>
                     </ul>
                 </div>
                 <div class="border-t border-slate-800 pt-3">
@@ -985,6 +986,545 @@
             });
 
             // Scale Rating to 0-100 using Min-Max Normalization
+            teams.forEach(t => {
+                const s = stats[t];
+                if (maxRaw === minRaw) {
+                    s.scaledRating = 50;
+                } else {
+                    s.scaledRating = ((s.rawScore - minRaw) / (maxRaw - minRaw)) * 100;
+                }
+            });
+
+            return stats;
+        }
+
+        // ==========================================
+        // Graph Algorithms & Loop Breaking
+        // ==========================================
+        function processBeatGraph(rawGames, method) {
+            // 1. Gather Unique Teams
+            const teamsSet = new Set();
+            rawGames.forEach(g => { teamsSet.add(g.winner); teamsSet.add(g.loser); });
+            const teams = Array.from(teamsSet);
+
+            // Create Edge List representation
+            // Each edge: { id, winner, loser, mov, active: true, reason: '' }
+            let edges = rawGames.map(g => ({
+                id: g.id,
+                winner: g.winner,
+                loser: g.loser,
+                mov: g.mov,
+                active: true,
+                reason: ''
+            }));
+
+            let cycleLogs = [];
+            let loopsDetectedCount = 0;
+
+            // Iterative cycle resolution loop
+            let cycleFound = true;
+            let iterations = 0;
+            const maxIterations = 500; // Expanded guard for large datasets
+
+            while (cycleFound && iterations < maxIterations) {
+                iterations++;
+                const activeEdges = edges.filter(e => e.active);
+
+                if (method === 'm1') {
+                    // Method 1: Remove all edges in shortest loop simultaneously
+                    const shortestCycle = findShortestCycle(teams, activeEdges);
+                    if (shortestCycle && shortestCycle.length > 0) {
+                        const cycleStr = shortestCycle.join(' &#8594; ') + ' &#8594; ' + shortestCycle[0];
+                        const severedNames = [];
+
+                        for (let i = 0; i < shortestCycle.length; i++) {
+                            const u = shortestCycle[i];
+                            const v = shortestCycle[(i + 1) % shortestCycle.length];
+                            const eToBreak = activeEdges.find(e => e.winner === u && e.loser === v);
+                            if (eToBreak) {
+                                eToBreak.active = false;
+                                eToBreak.reason = `Broken (Method 1: Shortest Loop member)`;
+                                severedNames.push(`${u}&#8594;${v}`);
+                            }
+                        }
+                        cycleLogs.push(`Shortest cycle detected (${shortestCycle.length} nodes): [${cycleStr}]. Severed all loop edges: <strong>${severedNames.join(', ')}</strong>`);
+                    }
+                } else if (method === 'm2') {
+                    // Method 2: Remove edge most commonly in loops (Optimized via SCC & Loop Centrality)
+                    const edgeToBreak = findMostCommonLoopEdgeOptimized(teams, activeEdges);
+                    if (edgeToBreak) {
+                        edgeToBreak.active = false;
+                        edgeToBreak.reason = `Broken (Method 2: High Loop Frequency/Centrality)`;
+                        cycleLogs.push(`Cyclic component resolved. Severed most central loop edge: <strong>${edgeToBreak.winner} &#8594; ${edgeToBreak.loser}</strong> (Score: ${edgeToBreak.loopScore || 'High'})`);
+                    }
+                } else if (method === 'm3') {
+                    // Method 3: Remove edge with lowest MOV in detected loop
+                    const cycle = findFirstCycle(teams, activeEdges);
+                    if (cycle && cycle.length > 0) {
+                        const cycleEdges = [];
+                        for (let i = 0; i < cycle.length; i++) {
+                            const u = cycle[i];
+                            const v = cycle[(i + 1) % cycle.length];
+                            const edge = activeEdges.find(e => e.winner === u && e.loser === v);
+                            if (edge) cycleEdges.push(edge);
+                        }
+                        if (cycleEdges.length > 0) {
+                            cycleEdges.sort((a, b) => a.mov - b.mov);
+                            const edgeToBreak = cycleEdges[0];
+                            edgeToBreak.active = false;
+                            edgeToBreak.reason = `Broken (Method 3: Lowest MOV = ${edgeToBreak.mov})`;
+                            const cycleStr = cycle.join(' &#8594; ') + ' &#8594; ' + cycle[0];
+                            cycleLogs.push(`Cycle detected: [${cycleStr}]. Severed weakest edge: <strong>${edgeToBreak.winner} &#8594; ${edgeToBreak.loser}</strong> (${edgeToBreak.reason})`);
+                        }
+                    }
+                }
+            }
+
+            // 2. Compute Topological Tiers (Levels) for DAG
+            const activeEdges = edges.filter(e => e.active);
+            const tiers = computeTopologicalTiers(teams, activeEdges);
+
+            // 3. Compute Transitive Reachability & Ratings (Iterative Topological DP)
+            const stats = computeTeamStats(teams, rawGames, activeEdges);
+
+            return {
+                teams,
+                edges,
+                activeEdges,
+                tiers,
+                stats,
+                cycleLogs,
+                hasCycles: loopsDetectedCount > 0
+            };
+        }
+
+        // =========================================================================
+        // Method 2 Ultra-High-Performance Optimization: SCC + Loop Centrality
+        // =========================================================================
+        function findMostCommonLoopEdgeOptimized(teams, activeEdges) {
+            if (activeEdges.length === 0) return null;
+
+            // Step 1: Tarjan's Strongly Connected Components (Iterative)
+            const sccs = findSCCsIterative(teams, activeEdges);
+
+            // Find non-trivial SCCs (contain 2+ nodes)
+            const cyclicSCCs = sccs.filter(scc => scc.length > 1);
+            if (cyclicSCCs.length === 0) return null; // No cycles left!
+
+            // Pick largest cyclic SCC
+            cyclicSCCs.sort((a, b) => b.length - a.length);
+            const targetSCC = new Set(cyclicSCCs[0]);
+
+            // Filter active edges inside this SCC
+            const sccEdges = activeEdges.filter(e => targetSCC.has(e.winner) && targetSCC.has(e.loser));
+            if (sccEdges.length === 0) return null;
+
+            // Step 2: Fast Bounded Cycle Sampling (Max 200 cycles, Max depth 8)
+            const edgeCounts = new Map();
+            sccEdges.forEach(e => edgeCounts.set(e, 0));
+
+            let totalSampledCycles = 0;
+            const maxCyclesToSample = 200;
+            const maxDepth = 8;
+
+            const adjMap = {};
+            targetSCC.forEach(t => adjMap[t] = []);
+            sccEdges.forEach(e => adjMap[e.winner].push({ loser: e.loser, edge: e }));
+
+            const sccNodes = Array.from(targetSCC);
+
+            for (const startNode of sccNodes) {
+                if (totalSampledCycles >= maxCyclesToSample) break;
+
+                // Non-recursive bounded DFS stack: { node, pathNodes, pathEdges }
+                const stack = [{ node: startNode, pathNodes: [startNode], pathEdges: [] }];
+
+                while (stack.length > 0 && totalSampledCycles < maxCyclesToSample) {
+                    const { node, pathNodes, pathEdges } = stack.pop();
+
+                    if (pathNodes.length > maxDepth) continue;
+
+                    for (const { loser, edge } of (adjMap[node] || [])) {
+                        if (loser === startNode && pathNodes.length >= 2) {
+                            // Cycle found! Increment edge counts
+                            pathEdges.forEach(e => edgeCounts.set(e, edgeCounts.get(e) + 1));
+                            edgeCounts.set(edge, edgeCounts.get(edge) + 1);
+                            totalSampledCycles++;
+                            if (totalSampledCycles >= maxCyclesToSample) break;
+                        } else if (!pathNodes.includes(loser)) {
+                            stack.push({
+                                node: loser,
+                                pathNodes: [...pathNodes, loser],
+                                pathEdges: [...pathEdges, edge]
+                            });
+                        }
+                    }
+                }
+            }
+
+            // Step 3: Pick edge with highest count. Fallback to SCC Edge Centrality if tied/uncovered
+            let bestEdge = null;
+            let maxScore = -1;
+
+            // In-degree / Out-degree within SCC
+            const sccInDeg = {};
+            const sccOutDeg = {};
+            targetSCC.forEach(t => { sccInDeg[t] = 0; sccOutDeg[t] = 0; });
+            sccEdges.forEach(e => {
+                sccOutDeg[e.winner]++;
+                sccInDeg[e.loser]++;
+            });
+
+            sccEdges.forEach(e => {
+                const sampledCount = edgeCounts.get(e) || 0;
+                // Centrality metric: In-Degree(Winner) * Out-Degree(Loser) inside SCC
+                const centrality = (sccInDeg[e.winner] + 1) * (sccOutDeg[e.loser] + 1);
+                const compositeScore = (sampledCount * 1000) + centrality;
+
+                if (compositeScore > maxScore) {
+                    maxScore = compositeScore;
+                    bestEdge = e;
+                    bestEdge.loopScore = sampledCount > 0 ? `${sampledCount} loops` : `Centrality ${centrality}`;
+                }
+            });
+
+            return bestEdge;
+        }
+
+        // Iterative Tarjan SCC (Zero Recursion, O(V+E))
+        function findSCCsIterative(teams, activeEdges) {
+            const adj = {};
+            teams.forEach(t => adj[t] = []);
+            activeEdges.forEach(e => {
+                if (adj[e.winner]) adj[e.winner].push(e.loser);
+            });
+
+            let index = 0;
+            const indices = {};
+            const lowlink = {};
+            const onStack = {};
+            const stack = [];
+            const sccs = [];
+
+            const visited = new Set();
+
+            for (const startTeam of teams) {
+                if (visited.has(startTeam)) continue;
+
+                // Call stack representation: { node, neighborIdx }
+                const callStack = [{ node: startTeam, neighborIdx: 0 }];
+                indices[startTeam] = index;
+                lowlink[startTeam] = index;
+                index++;
+                stack.push(startTeam);
+                onStack[startTeam] = true;
+                visited.add(startTeam);
+
+                while (callStack.length > 0) {
+                    const top = callStack[callStack.length - 1];
+                    const u = top.node;
+                    const neighbors = adj[u] || [];
+
+                    if (top.neighborIdx < neighbors.length) {
+                        const v = neighbors[top.neighborIdx];
+                        top.neighborIdx++;
+
+                        if (!visited.has(v)) {
+                            indices[v] = index;
+                            lowlink[v] = index;
+                            index++;
+                            stack.push(v);
+                            onStack[v] = true;
+                            visited.add(v);
+                            callStack.push({ node: v, neighborIdx: 0 });
+                        } else if (onStack[v]) {
+                            lowlink[u] = Math.min(lowlink[u], indices[v]);
+                        }
+                    } else {
+                        // Post-order processing
+                        callStack.pop();
+                        if (callStack.length > 0) {
+                            const parent = callStack[callStack.length - 1].node;
+                            lowlink[parent] = Math.min(lowlink[parent], lowlink[u]);
+                        }
+
+                        if (lowlink[u] === indices[u]) {
+                            const scc = [];
+                            let w = null;
+                            do {
+                                w = stack.pop();
+                                onStack[w] = false;
+                                scc.push(w);
+                            } while (w !== u);
+                            sccs.push(scc);
+                        }
+                    }
+                }
+            }
+
+            return sccs;
+        }
+
+        // BFS Shortest Cycle Search for Method 1
+        function findShortestCycle(teams, activeEdges) {
+            const adj = {};
+            teams.forEach(t => adj[t] = []);
+            activeEdges.forEach(e => {
+                if (adj[e.winner]) adj[e.winner].push(e.loser);
+            });
+
+            let shortest = null;
+
+            for (const startNode of teams) {
+                const queue = [[startNode]];
+                const visited = new Set([startNode]);
+                let foundForStart = false;
+
+                while (queue.length > 0 && !foundForStart) {
+                    const path = queue.shift();
+                    const curr = path[path.length - 1];
+
+                    for (const neighbor of (adj[curr] || [])) {
+                        if (neighbor === startNode && path.length >= 2) {
+                            if (!shortest || path.length < shortest.length) {
+                                shortest = path;
+                            }
+                            foundForStart = true;
+                            break;
+                        }
+                        if (!visited.has(neighbor) && (!shortest || path.length < shortest.length)) {
+                            visited.add(neighbor);
+                            queue.push([...path, neighbor]);
+                        }
+                    }
+                }
+            }
+
+            return shortest;
+        }
+
+        // Iterative Stack-Based Cycle Detection (Method 3)
+        function findFirstCycle(teams, activeEdges) {
+            const adj = {};
+            teams.forEach(t => adj[t] = []);
+            activeEdges.forEach(e => {
+                if (adj[e.winner]) adj[e.winner].push(e.loser);
+            });
+
+            const state = {}; // 0: Unvisited, 1: Visiting, 2: Visited
+            teams.forEach(t => state[t] = 0);
+
+            for (const startTeam of teams) {
+                if (state[startTeam] !== 0) continue;
+
+                // Stack elements: { node, neighborIdx }
+                const stack = [{ node: startTeam, neighborIdx: 0 }];
+                state[startTeam] = 1;
+
+                while (stack.length > 0) {
+                    const top = stack[stack.length - 1];
+                    const currNode = top.node;
+                    const neighbors = adj[currNode] || [];
+
+                    if (top.neighborIdx < neighbors.length) {
+                        const neighbor = neighbors[top.neighborIdx];
+                        top.neighborIdx++;
+
+                        if (state[neighbor] === 1) {
+                            // Cycle detected! Extract cycle nodes from stack
+                            const cyclePath = [];
+                            let foundStart = false;
+                            for (let i = 0; i < stack.length; i++) {
+                                if (stack[i].node === neighbor) foundStart = true;
+                                if (foundStart) cyclePath.push(stack[i].node);
+                            }
+                            return cyclePath;
+                        } else if (state[neighbor] === 0) {
+                            state[neighbor] = 1;
+                            stack.push({ node: neighbor, neighborIdx: 0 });
+                        }
+                    } else {
+                        // Finished visiting all neighbors
+                        state[currNode] = 2;
+                        stack.pop();
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        function calculateNetDifferential(edge, rawGames) {
+            let directMOV = edge.mov;
+            let reverseMOV = 0;
+            rawGames.forEach(g => {
+                if (g.winner === edge.loser && g.loser === edge.winner) {
+                    reverseMOV += g.mov;
+                }
+            });
+            return directMOV - reverseMOV;
+        }
+
+        function calculateGlobalWeight(edge, rawGames) {
+            const winnerWins = rawGames.filter(g => g.winner === edge.winner).length;
+            return (winnerWins * 10) + edge.mov;
+        }
+
+        function computeTopologicalTiers(teams, activeEdges) {
+            const inDegree = {};
+            const adj = {};
+            teams.forEach(t => { inDegree[t] = 0; adj[t] = []; });
+
+            activeEdges.forEach(e => {
+                adj[e.winner].push(e.loser);
+                inDegree[e.loser] = (inDegree[e.loser] || 0) + 1;
+            });
+
+            const level = {};
+            teams.forEach(t => level[t] = 0);
+
+            let queue = teams.filter(t => inDegree[t] === 0);
+            let count = 0;
+            const visited = new Set();
+            queue.forEach(q => visited.add(q));
+
+            while (queue.length > 0) {
+                const nextQueue = [];
+                for (const u of queue) {
+                    for (const v of adj[u]) {
+                        level[v] = Math.max(level[v], level[u] + 1);
+                        inDegree[v]--;
+                        if (inDegree[v] === 0 && !visited.has(v)) {
+                            visited.add(v);
+                            nextQueue.push(v);
+                        }
+                    }
+                }
+                queue = nextQueue;
+                count++;
+                if (count > teams.length + 50) break;
+            }
+
+            return level;
+        }
+
+        // Fully Iterative Dynamic Programming for Out Links & In Links (Zero Recursion)
+        function computeTeamStats(teams, rawGames, activeEdges) {
+            const stats = {};
+            const adjOut = {};
+            const adjIn = {};
+
+            teams.forEach(t => {
+                adjOut[t] = [];
+                adjIn[t] = [];
+                stats[t] = {
+                    team: t,
+                    wins: 0,
+                    losses: 0,
+                    movDiff: 0,
+                    outLinks: 0,
+                    inLinks: 0,
+                    rawScore: 0,
+                    scaledRating: 0
+                };
+            });
+
+            // Calculate Win/Loss Records & MOV
+            rawGames.forEach(g => {
+                if (stats[g.winner]) {
+                    stats[g.winner].wins++;
+                    stats[g.winner].movDiff += g.mov;
+                }
+                if (stats[g.loser]) {
+                    stats[g.loser].losses++;
+                    stats[g.loser].movDiff -= g.mov;
+                }
+            });
+
+            // Build Adjacency lists from active edges
+            const inDegree = {};
+            teams.forEach(t => inDegree[t] = 0);
+
+            activeEdges.forEach(e => {
+                adjOut[e.winner].push(e.loser);
+                adjIn[e.loser].push(e.winner);
+                inDegree[e.loser] = (inDegree[e.loser] || 0) + 1;
+            });
+
+            // 1. Topological Sort via Kahn's Algorithm
+            const inDegCopy = { ...inDegree };
+            const topoOrder = [];
+            const queue = teams.filter(t => inDegCopy[t] === 0);
+
+            while (queue.length > 0) {
+                const curr = queue.shift();
+                topoOrder.push(curr);
+                for (const nextNode of adjOut[curr]) {
+                    inDegCopy[nextNode]--;
+                    if (inDegCopy[nextNode] === 0) {
+                        queue.push(nextNode);
+                    }
+                }
+            }
+
+            // Fallback for any unvisited nodes if disconnected
+            if (topoOrder.length < teams.length) {
+                teams.forEach(t => {
+                    if (!topoOrder.includes(t)) topoOrder.push(t);
+                });
+            }
+
+            // Map team names to integer indices for high-performance DP matrices
+            const N = teams.length;
+            const teamToIndex = {};
+            teams.forEach((t, i) => teamToIndex[t] = i);
+
+            // 2. Iterative DP for Out Links (Forward Pass)
+            // outDp[i][j] = number of directed paths from team i to team j
+            const outDp = Array.from({ length: N }, () => new Float64Array(N));
+
+            // Process nodes in reverse topological order for Out Paths
+            for (let i = topoOrder.length - 1; i >= 0; i--) {
+                const uStr = topoOrder[i];
+                const u = teamToIndex[uStr];
+
+                for (const vStr of adjOut[uStr]) {
+                    const v = teamToIndex[vStr];
+                    // Direct edge is 1 path
+                    outDp[u][v] += 1;
+                    // Add all downstream paths originating from v
+                    for (let k = 0; k < N; k++) {
+                        outDp[u][k] += outDp[v][k];
+                    }
+                }
+            }
+
+            // Sum total Out Links & In Links for each team
+            teams.forEach((uStr, u) => {
+                let totalOut = 0;
+                let totalIn = 0;
+                for (let v = 0; v < N; v++) {
+                    if (u !== v) {
+                        totalOut += outDp[u][v];
+                        totalIn += outDp[v][u];
+                    }
+                }
+                stats[uStr].outLinks = Math.round(totalOut);
+                stats[uStr].inLinks = Math.round(totalIn);
+            });
+
+            // 3. Calculate Raw Points: Out Links - In Links
+            let minRaw = Infinity;
+            let maxRaw = -Infinity;
+
+            teams.forEach(t => {
+                const s = stats[t];
+                s.rawScore = s.outLinks - s.inLinks;
+                if (s.rawScore < minRaw) minRaw = s.rawScore;
+                if (s.rawScore > maxRaw) maxRaw = s.rawScore;
+            });
+
+            // 4. Scale Rating to 0-100 using Min-Max Normalization
             teams.forEach(t => {
                 const s = stats[t];
                 if (maxRaw === minRaw) {
