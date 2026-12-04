@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DAG Sports Analytics Dashboard</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        slate: {
+                            850: '#151f32',
+                            900: '#0f172a',
+                            950: '#090d16',
+                        },
+                        brand: {
+                            50: '#eff6ff',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            400: '#60a5fa'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Inter Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        code, .font-mono { font-family: 'JetBrains Mono', monospace; }
+        .node-grabbable { cursor: grab; }
+        .node-grabbable:active { cursor: grabbing; }
+        /* Custom scrollbar for tables & logs */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+
+    <!-- Header Navigation -->
+    <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="bg-gradient-to-tr from-brand-600 to-indigo-500 p-2 rounded-lg text-white shadow-lg shadow-brand-500/20">
+                    <i class="fa-solid me-0 fa-diagram-project text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight tracking-tight text-white flex items-center gap-2">
+                        Directed Acyclic Graph <span class="bg-brand-500/20 text-brand-400 text-xs px-2 py-0.5 rounded border border-brand-500/30 font-medium">Analytics Engine</span>
+                    </h1>
+                    <p class="text-xs text-slate-400">Directed Graph Loop-Breaking & Ranking System</p>
+                    <div><a href="index.html" class="back-link">&larr; Back to Directory</a></div>
+                </div>
+            </div>
+
+            <div class="flex items-center space-x-3">
+                <button id="btn-open-csv" class="flex items-center space-x-1.5 text-xs font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-2 rounded-lg transition">
+                    <i class="fa-solid fa-file-csv text-emerald-400"></i>
+                    <span>Import Matches</span>
+                </button>
+                <button id="btn-open-guide" class="flex items-center space-x-1.5 text-xs font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-2 rounded-lg transition">
+                    <i class="fa-solid fa-book-open text-brand-400"></i>
+                    <span>DAG Guide</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace Grid -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
+
+        <!-- Top Control & Preset Banner -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-xl">
+            <div class="flex items-center gap-3">
+                <div class="p-2.5 bg-slate-800 rounded-lg text-brand-400 border border-slate-700">
+                    <i class="fa-solid fa-bolt text-lg"></i>
+                </div>
+                <div>
+                    <h2 class="text-sm font-semibold text-slate-200">Preset Demo Datasets</h2>
+                    <p class="text-xs text-slate-400">Load sample game matrices to test cycle detection and resolution algorithms.</p>
+                </div>
+            </div>
+            <div class="flex flex-wrap gap-2 w-full md:w-auto">
+                <button id="preset-5cycle" class="flex-1 md:flex-initial px-3 py-1.5 text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg transition flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-arrows-spin text-amber-400"></i> 5-Team Cycle (A>B>C>D>E>A)
+                </button>
+                <button id="preset-chaos" class="flex-1 md:flex-initial px-3 py-1.5 text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg transition flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-football text-rose-400"></i> College Football Chaos
+                </button>
+                <button id="preset-clear" class="px-3 py-1.5 text-xs font-medium bg-rose-950/50 hover:bg-rose-900/60 text-rose-300 border border-rose-800/50 rounded-lg transition flex items-center gap-1.5">
+                    <i class="fa-solid fa-trash-can"></i> Clear All
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Content 2-Column Layout -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+            <!-- LEFT SIDEBAR: Controls, Input & Loop Resolution (5 Cols) -->
+            <div class="lg:col-span-5 space-y-6">
+
+                <!-- Game Result Input Form -->
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl">
+                    <h3 class="text-sm font-bold text-slate-100 mb-4 flex items-center gap-2 border-b border-slate-800 pb-3">
+                        <i class="fa-solid fa-plus-circle text-brand-400"></i> Add Match Result
+                    </h3>
+                    <form id="game-form" class="space-y-4">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-400 mb-1">Winner Team</label>
+                                <input type="text" id="winner-input" list="teams-list" placeholder="e.g., Crimson" required class="w-full bg-slate-950 border border-slate-800 focus:border-brand-500 rounded-lg px-3 py-2 text-xs text-slate-100 placeholder-slate-600 outline-none transition">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-400 mb-1">Loser Team</label>
+                                <input type="text" id="loser-input" list="teams-list" placeholder="e.g., Eagles" required class="w-full bg-slate-950 border border-slate-800 focus:border-brand-500 rounded-lg px-3 py-2 text-xs text-slate-100 placeholder-slate-600 outline-none transition">
+                            </div>
+                        </div>
+                        <datalist id="teams-list"></datalist>
+
+                        <div class="grid grid-cols-2 gap-3 items-end">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-400 mb-1">Margin of Victory (MOV)</label>
+                                <input type="number" id="mov-input" min="1" max="200" value="7" required class="w-full bg-slate-950 border border-slate-800 focus:border-brand-500 rounded-lg px-3 py-2 text-xs text-slate-100 outline-none transition">
+                            </div>
+                            <button type="submit" class="w-full bg-brand-600 hover:bg-brand-500 text-white font-medium py-2 px-4 rounded-lg text-xs shadow-lg shadow-brand-600/30 transition flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-plus"></i> Record Game
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Loop Breaking Method Selector -->
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl">
+                    <div class="flex items-center justify-between mb-3 border-b border-slate-800 pb-3">
+                        <h3 class="text-sm font-bold text-slate-100 flex items-center gap-2">
+                            <i class="fa-solid fa-scissors text-emerald-400"></i> Loop-Breaking Strategy
+                        </h3>
+                        <span id="cycle-badge" class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-800 text-slate-400 border border-slate-700">
+                            Checking...
+                        </span>
+                    </div>
+
+                    <div class="space-y-2.5">
+                        <label class="relative flex items-start p-3 rounded-lg border border-slate-800 bg-slate-950/60 hover:bg-slate-950 cursor-pointer transition">
+                            <input type="radio" name="loop-method" value="m1" checked class="mt-0.5 text-brand-500 focus:ring-0 focus:ring-offset-0 bg-slate-900 border-slate-700">
+                            <div class="ml-3 text-xs">
+                                <span class="font-semibold text-slate-200 block">Method 1: Lowest MOV (Weakest Win)</span>
+                                <span class="text-slate-400 text-[11px] leading-relaxed">Breaks the edge in a detected cycle with the single smallest Margin of Victory.</span>
+                            </div>
+                        </label>
+
+                        <label class="relative flex items-start p-3 rounded-lg border border-slate-800 bg-slate-950/60 hover:bg-slate-950 cursor-pointer transition">
+                            <input type="radio" name="loop-method" value="m2" class="mt-0.5 text-brand-500 focus:ring-0 focus:ring-offset-0 bg-slate-900 border-slate-700">
+                            <div class="ml-3 text-xs">
+                                <span class="font-semibold text-slate-200 block">Method 2: Lowest Net Differential</span>
+                                <span class="text-slate-400 text-[11px] leading-relaxed">Breaks edge based on net head-to-head point differential across cycles.</span>
+                            </div>
+                        </label>
+
+                        <label class="relative flex items-start p-3 rounded-lg border border-slate-800 bg-slate-950/60 hover:bg-slate-950 cursor-pointer transition">
+                            <input type="radio" name="loop-method" value="m3" class="mt-0.5 text-brand-500 focus:ring-0 focus:ring-offset-0 bg-slate-900 border-slate-700">
+                            <div class="ml-3 text-xs">
+                                <span class="font-semibold text-slate-200 block">Method 3: Global Min-Weight Link</span>
+                                <span class="text-slate-400 text-[11px] leading-relaxed">Calculates edge weights (Wins×10 + MOV) and removes minimum weight link.</span>
+                            </div>
+                        </label>
+                    </div>
+
+                    <!-- Cycle Log Output -->
+                    <div class="mt-4 pt-3 border-t border-slate-800">
+                        <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-2">Cycle Resolution Log</span>
+                        <div id="cycle-log" class="h-28 overflow-y-auto bg-slate-950 border border-slate-800/80 rounded-lg p-2.5 text-[11px] font-mono space-y-1.5">
+                            <!-- Injected log entries -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Games Log -->
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl">
+                    <div class="flex items-center justify-between mb-3 border-b border-slate-800 pb-3">
+                        <h3 class="text-sm font-bold text-slate-100 flex items-center gap-2">
+                            <i class="fa-solid fa-list-ol text-brand-400"></i> Match History (<span id="game-count">0</span>)
+                        </h3>
+                        <button id="btn-export-csv" class="text-[11px] font-medium text-emerald-400 hover:text-emerald-300 flex items-center gap-1 bg-emerald-950/40 hover:bg-emerald-900/50 border border-emerald-800/50 px-2.5 py-1 rounded transition">
+                            <i class="fa-solid fa-download"></i> Export CSV
+                        </button>
+                    </div>
+                    <div class="max-h-56 overflow-y-auto border border-slate-800 rounded-lg bg-slate-950">
+                        <table class="w-full text-left text-xs text-slate-300">
+                            <thead class="bg-slate-900 text-slate-400 text-[10px] uppercase font-semibold border-b border-slate-800 sticky top-0">
+                                <tr>
+                                    <th class="py-2 px-3">Winner</th>
+                                    <th class="py-2 px-3">Loser</th>
+                                    <th class="py-2 px-3 text-center">MOV</th>
+                                    <th class="py-2 px-2 text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="game-list" class="divide-y divide-slate-800/60">
+                                <!-- Dynamic games -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- RIGHT SIDEBAR: Directed Graph & Rankings Table (7 Cols) -->
+            <div class="lg:col-span-7 space-y-6">
+
+                <!-- Graph Visualizer Card -->
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl flex flex-col relative">
+                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 mb-3 border-b border-slate-800 pb-3">
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-100 flex items-center gap-2">
+                                <i class="fa-solid fa-circle-nodes text-indigo-400"></i> DAG Visualization
+                            </h3>
+                            <p class="text-[11px] text-slate-400">Arrows show directed wins (Winner &#8594; Loser). Top hierarchy = higher rank.</p>
+                        </div>
+                        <div class="flex items-center gap-3 text-[11px] text-slate-400">
+                            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-brand-500 inline-block"></span> Active Edge</span>
+                            <span class="flex items-center gap-1.5"><span class="w-2.5 h-0.5 bg-rose-500 inline-block border border-dashed border-rose-500"></span> Broken Edge</span>
+                        </div>
+                    </div>
+
+                    <!-- SVG Container -->
+                    <div class="relative bg-slate-950 border border-slate-800 rounded-lg overflow-hidden h-[380px] w-full flex items-center justify-center">
+                        <svg id="graph-svg" class="w-full h-full select-none"></svg>
+                        
+                        <!-- Tooltip Overlay -->
+                        <div id="graph-tooltip" class="absolute pointer-events-none opacity-0 transition-opacity bg-slate-900/95 border border-slate-700 text-slate-200 text-xs px-2.5 py-1.5 rounded shadow-xl z-30 max-w-xs backdrop-blur-sm"></div>
+                    </div>
+                    <div class="mt-2 flex items-center justify-between text-[11px] text-slate-500">
+                        <span><i class="fa-solid fa-hand-pointer mr-1"></i> Drag nodes to reposition layout</span>
+                        <button id="btn-reset-layout" class="text-brand-400 hover:text-brand-300 transition">Reset Auto Layout</button>
+                    </div>
+                </div>
+
+                <!-- DAG Ratings & Rankings Table -->
+                <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl">
+                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 mb-4 border-b border-slate-800 pb-3">
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-100 flex items-center gap-2">
+                                <i class="fa-solid fa-trophy text-amber-400"></i> Ratings & Rankings Matrix
+                            </h3>
+                            <p class="text-[11px] text-slate-400">Ranked by Out Links minus In Links total paths in DAG scaled to 0–100.</p>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto border border-slate-800 rounded-lg bg-slate-950">
+                        <table class="w-full text-left text-xs text-slate-300">
+                            <thead class="bg-slate-900 text-slate-400 text-[10px] uppercase font-semibold border-b border-slate-800">
+                                <tr>
+                                    <th class="py-2.5 px-3 font-bold text-slate-300">Rank</th>
+                                    <th class="py-2.5 px-3">Team</th>
+                                    <th class="py-2.5 px-3 text-center">Record</th>
+                                    <th class="py-2.5 px-3 text-center">Tier</th>
+                                    <th class="py-2.5 px-3 text-center" title="Total directed paths originating from this team">Out Links</th>
+                                    <th class="py-2.5 px-3 text-center" title="Total directed paths terminating at this team">In Links</th>
+                                    <th class="py-2.5 px-3 text-right" title="Out Links minus In Links">Raw Pts</th>
+                                    <th class="py-2.5 px-3 text-right font-bold text-brand-400">Rating</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rankings-table" class="divide-y divide-slate-800/60 font-mono">
+                                <!-- Dynamic dynamic rows -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Modal: Directed Acyclic Graph Educational Guide -->
+    <div id="guide-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+            <div class="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-900/50">
+                <h3 class="text-base font-bold text-slate-100 flex items-center gap-2">
+                    <i class="fa-solid fa-book-open text-brand-400"></i> DAG Methodology & Mathematics
+                </h3>
+                <button id="btn-close-guide" class="text-slate-400 hover:text-white p-1 rounded-lg transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div class="p-6 overflow-y-auto space-y-5 text-slate-300 text-xs leading-relaxed">
+                <div>
+                    <h4 class="font-semibold text-sm text-brand-400 mb-1">1. What is a DAG?</h4>
+                    <p class="text-slate-400">A DAG is a directed graph where each team is a vertex (node) and a game win forms a directed edge pointing from Winner to Loser. In competitive sports, circular loops often occur (e.g., Team A beats B, B beats C, and C beats A). Loops are resolved to construct a Directed Acyclic Graph (DAG).</p>
+                </div>
+                <div class="border-t border-slate-800 pt-3">
+                    <h4 class="font-semibold text-sm text-emerald-400 mb-2">2. Loop Breaking Methods</h4>
+                    <ul class="space-y-2 text-slate-400">
+                        <li><strong class="text-slate-200">Method 1 (Lowest MOV):</strong> Identifies cycles using Tarjan's or DFS cycle-finding and severs the win link with the smallest Margin of Victory.</li>
+                        <li><strong class="text-slate-200">Method 2 (Lowest Net Differential):</strong> Examines head-to-head point differentials among cyclic edges, eliminating the edge with the weakest head-to-head performance.</li>
+                        <li><strong class="text-slate-200">Method 3 (Global Min-Weight Link):</strong> Assigns composite link strength <code class="text-brand-300">Weight = (Wins × 10) + MOV</code> and cuts the edge with minimum global strength to preserve graph structure.</li>
+                    </ul>
+                </div>
+                <div class="border-t border-slate-800 pt-3">
+                    <h4 class="font-semibold text-sm text-amber-400 mb-1">3. Path-Based Rankings (Out Links minus In Links)</h4>
+                    <p class="text-slate-400 mb-2">Once transformed into a DAG, team strength is measured by counting all simple directed paths between teams:</p>
+                    <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 font-mono text-[11px] space-y-1 text-slate-300">
+                        <p><strong class="text-emerald-400">Out Links:</strong> Sum of all directed paths originating from the team to all other teams.</p>
+                        <p><strong class="text-rose-400">In Links:</strong> Sum of all directed paths originating from other teams ending at this team.</p>
+                        <p><strong class="text-brand-400">Raw Points:</strong> Out Links - In Links</p>
+                        <p><strong class="text-amber-300">Scaled Rating:</strong> Min-Max normalized on a 0–100 scale across the dataset.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- Modal: CSV Import & Data Tool -->
+    <div id="csv-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-800 rounded-xl max-w-xl w-full flex flex-col shadow-2xl overflow-hidden">
+            <div class="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-900/50">
+                <h3 class="text-base font-bold text-slate-100 flex items-center gap-2">
+                    <i class="fa-solid fa-file-csv text-emerald-400"></i> Import Match Results CSV
+                </h3>
+                <button id="btn-close-csv" class="text-slate-400 hover:text-white p-1 rounded-lg transition">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4 text-slate-300 text-xs">
+                <div>
+                    <label class="block font-semibold text-slate-200 mb-1">Option 1: Drag & Drop CSV File</label>
+                    <div id="csv-dropzone" class="border-2 border-dashed border-slate-700 hover:border-emerald-500/50 bg-slate-950/60 rounded-xl p-5 text-center cursor-pointer transition flex flex-col items-center justify-center gap-2">
+                        <i class="fa-solid fa-cloud-arrow-up text-2xl text-emerald-400"></i>
+                        <span class="text-slate-300 font-medium">Click to browse or drop CSV file here</span>
+                        <span class="text-[11px] text-slate-500">Format: Winner, Loser, Margin of Victory</span>
+                        <input type="file" id="csv-file-input" accept=".csv,.txt" class="hidden">
+                    </div>
+                </div>
+
+                <div class="relative flex py-1 items-center">
+                    <div class="flex-grow border-t border-slate-800"></div>
+                    <span class="flex-shrink mx-3 text-slate-500 font-semibold text-[10px] uppercase">Or Paste Raw CSV Data</span>
+                    <div class="flex-grow border-t border-slate-800"></div>
+                </div>
+
+                <div>
+                    <label class="block font-semibold text-slate-200 mb-1">Option 2: Paste CSV Text</label>
+                    <textarea id="csv-paste-input" rows="4" placeholder="Winner, Loser, MOV&#10;Georgia, Texas, 15&#10;Texas, Alabama, 3&#10;Alabama, Georgia, 7" class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-lg p-3 text-xs font-mono text-slate-100 placeholder-slate-600 outline-none transition"></textarea>
+                </div>
+
+                <!-- Import Mode Settings -->
+                <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 flex items-center justify-between">
+                    <span class="font-medium text-slate-300">Import Mode:</span>
+                    <div class="flex items-center space-x-4">
+                        <label class="inline-flex items-center text-xs text-slate-300 cursor-pointer">
+                            <input type="radio" name="import-mode" value="append" class="text-emerald-500 focus:ring-0">
+                            <span class="ml-1.5">Append Matches</span>
+                        </label>
+                        <label class="inline-flex items-center text-xs text-slate-300 cursor-pointer">
+                            <input type="radio" name="import-mode" value="replace" checked class="text-emerald-500 focus:ring-0">
+                            <span class="ml-1.5">Replace All Existing</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div id="csv-import-status" class="hidden p-3 rounded-lg text-xs"></div>
+
+                <div class="flex justify-end space-x-2 pt-2">
+                    <button id="btn-cancel-csv" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg font-medium text-xs transition">Cancel</button>
+                    <button id="btn-confirm-import" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-medium text-xs shadow-lg shadow-emerald-600/30 transition flex items-center gap-1.5">
+                        <i class="fa-solid fa-file-import"></i> Parse & Import
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Application Engine Logic -->
+    <script>
+        // ==========================================
+        // DAG Core State & Data
+        // ==========================================
+        let games = [];
+        let selectedMethod = 'm1';
+        let nodePositions = {}; // Store custom node drag positions
+
+        // Default Sample Datasets
+        const PRESET_5CYCLE = [
+            { id: '1', winner: 'Alpha', loser: 'Bravo', mov: 14 },
+            { id: '2', winner: 'Bravo', loser: 'Charlie', mov: 7 },
+            { id: '3', winner: 'Charlie', loser: 'Delta', mov: 3 },
+            { id: '4', winner: 'Delta', loser: 'Echo', mov: 10 },
+            { id: '5', winner: 'Echo', loser: 'Alpha', mov: 2 } // Cycle! Echo > Alpha with low MOV (2)
+        ];
+
+        const PRESET_CHAOS = [
+            { id: '1', winner: 'Georgia', loser: 'Texas', mov: 15 },
+            { id: '2', winner: 'Texas', loser: 'Alabama', mov: 3 },
+            { id: '3', winner: 'Alabama', loser: 'Georgia', mov: 7 }, // Loop 1
+            { id: '4', winner: 'Alabama', loser: 'LSU', mov: 14 },
+            { id: '5', winner: 'LSU', loser: 'Texas', mov: 6 },   // Interconnected loop
+            { id: '6', winner: 'Ole Miss', loser: 'LSU', mov: 21 },
+            { id: '7', winner: 'Georgia', loser: 'Florida', mov: 28 }
+        ];
+
+        // ==========================================
+        // Initialization & Event Listeners
+        // ==========================================
+        document.addEventListener('DOMContentLoaded', () => {
+            // Load initial dataset
+            games = JSON.parse(JSON.stringify(PRESET_5CYCLE));
+            
+            setupEventListeners();
+            updateApp();
+        });
+
+        function setupEventListeners() {
+            // Game submission form
+            document.getElementById('game-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const w = document.getElementById('winner-input').value.trim();
+                const l = document.getElementById('loser-input').value.trim();
+                const mov = parseInt(document.getElementById('mov-input').value, 10);
+
+                if (!w || !l || w.toLowerCase() === l.toLowerCase()) {
+                    alert('Please enter two distinct teams.');
+                    return;
+                }
+
+                games.push({
+                    id: Date.now().toString(),
+                    winner: w,
+                    loser: l,
+                    mov: Math.max(1, mov || 1)
+                });
+
+                document.getElementById('winner-input').value = '';
+                document.getElementById('loser-input').value = '';
+                document.getElementById('mov-input').value = '7';
+
+                updateApp();
+            });
+
+            // Loop breaking radio selectors
+            document.querySelectorAll('input[name="loop-method"]').forEach(radio => {
+                radio.addEventListener('change', (e) => {
+                    selectedMethod = e.target.value;
+                    updateApp();
+                });
+            });
+
+            // Preset Buttons
+            document.getElementById('preset-5cycle').addEventListener('click', () => {
+                games = JSON.parse(JSON.stringify(PRESET_5CYCLE));
+                nodePositions = {};
+                updateApp();
+            });
+
+            document.getElementById('preset-chaos').addEventListener('click', () => {
+                games = JSON.parse(JSON.stringify(PRESET_CHAOS));
+                nodePositions = {};
+                updateApp();
+            });
+
+            document.getElementById('preset-clear').addEventListener('click', () => {
+                games = [];
+                nodePositions = {};
+                updateApp();
+            });
+
+            // Reset Graph Layout
+            document.getElementById('btn-reset-layout').addEventListener('click', () => {
+                nodePositions = {};
+                updateApp();
+            });
+
+            // CSV Export Handler
+            document.getElementById('btn-export-csv').addEventListener('click', exportGamesToCSV);
+
+            // CSV Modal & Import Handlers
+            setupCSVModalHandlers();
+
+            // Guide Modal handlers
+            const guideModal = document.getElementById('guide-modal');
+            document.getElementById('btn-open-guide').addEventListener('click', () => guideModal.classList.remove('hidden'));
+            document.getElementById('btn-close-guide').addEventListener('click', () => guideModal.classList.add('hidden'));
+            guideModal.addEventListener('click', (e) => {
+                if (e.target === guideModal) guideModal.classList.add('hidden');
+            });
+        }
+
+        // CSV Import/Export Modal Logic
+        function setupCSVModalHandlers() {
+            const csvModal = document.getElementById('csv-modal');
+            const dropzone = document.getElementById('csv-dropzone');
+            const fileInput = document.getElementById('csv-file-input');
+            const statusDiv = document.getElementById('csv-import-status');
+
+            document.getElementById('btn-open-csv').addEventListener('click', () => {
+                statusDiv.classList.add('hidden');
+                document.getElementById('csv-paste-input').value = '';
+                fileInput.value = '';
+                csvModal.classList.remove('hidden');
+            });
+
+            const closeCSVModal = () => csvModal.classList.add('hidden');
+            document.getElementById('btn-close-csv').addEventListener('click', closeCSVModal);
+            document.getElementById('btn-cancel-csv').addEventListener('click', closeCSVModal);
+
+            csvModal.addEventListener('click', (e) => {
+                if (e.target === csvModal) closeCSVModal();
+            });
+
+            // Dropzone & File picker trigger
+            dropzone.addEventListener('click', () => fileInput.click());
+
+            dropzone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropzone.classList.add('border-emerald-500', 'bg-slate-900');
+            });
+
+            dropzone.addEventListener('dragleave', () => {
+                dropzone.classList.remove('border-emerald-500', 'bg-slate-900');
+            });
+
+            dropzone.addEventListener('drop', (e) => {
+                e.preventDefault();
+                dropzone.classList.remove('border-emerald-500', 'bg-slate-900');
+                if (e.dataTransfer.files.length > 0) {
+                    fileInput.files = e.dataTransfer.files;
+                    readSelectedCSVFile(fileInput.files[0]);
+                }
+            });
+
+            fileInput.addEventListener('change', (e) => {
+                if (e.target.files.length > 0) {
+                    readSelectedCSVFile(e.target.files[0]);
+                }
+            });
+
+            function readSelectedCSVFile(file) {
+                const reader = new FileReader();
+                reader.onload = function(evt) {
+                    document.getElementById('csv-paste-input').value = evt.target.result;
+                };
+                reader.readAsText(file);
+            }
+
+            // Confirm Import parsing execution
+            document.getElementById('btn-confirm-import').addEventListener('click', () => {
+                const text = document.getElementById('csv-paste-input').value;
+                if (!text.trim()) {
+                    showCSVStatus('Please select a file or paste CSV text first.', 'error');
+                    return;
+                }
+
+                const parsed = parseCSVMatchText(text);
+
+                if (parsed.error) {
+                    showCSVStatus(parsed.error, 'error');
+                    return;
+                }
+
+                if (parsed.games.length === 0) {
+                    showCSVStatus('No valid match rows were found in the CSV input.', 'error');
+                    return;
+                }
+
+                const importMode = document.querySelector('input[name="import-mode"]:checked').value;
+                if (importMode === 'replace') {
+                    games = parsed.games;
+                } else {
+                    games = games.concat(parsed.games);
+                }
+
+                nodePositions = {};
+                updateApp();
+                closeCSVModal();
+            });
+
+            function showCSVStatus(msg, type) {
+                statusDiv.classList.remove('hidden', 'bg-rose-950/50', 'text-rose-300', 'border-rose-800', 'bg-emerald-950/50', 'text-emerald-300', 'border-emerald-800');
+                if (type === 'error') {
+                    statusDiv.classList.add('bg-rose-950/50', 'text-rose-300', 'border', 'border-rose-800');
+                } else {
+                    statusDiv.classList.add('bg-emerald-950/50', 'text-emerald-300', 'border', 'border-emerald-800');
+                }
+                statusDiv.innerHTML = msg;
+            }
+        }
+
+        function parseCSVMatchText(csvText) {
+            const lines = csvText.split(/\r?\n/);
+            const importedGames = [];
+            let skippedCount = 0;
+
+            lines.forEach((line, index) => {
+                const trimmed = line.trim();
+                if (!trimmed) return;
+
+                const cols = trimmed.split(',').map(c => c.trim().replace(/^["']|["']$/g, ''));
+                if (cols.length < 3) {
+                    skippedCount++;
+                    return;
+                }
+
+                const winner = cols[0];
+                const loser = cols[1];
+                const movVal = parseInt(cols[2], 10);
+
+                // Check for header row
+                if (index === 0 && (winner.toLowerCase() === 'winner' || loser.toLowerCase() === 'loser')) {
+                    return; // Skip header silently
+                }
+
+                if (winner && loser && !isNaN(movVal) && winner.toLowerCase() !== loser.toLowerCase()) {
+                    importedGames.push({
+                        id: (Date.now() + Math.random()).toString(),
+                        winner: winner,
+                        loser: loser,
+                        mov: Math.max(1, movVal)
+                    });
+                } else {
+                    skippedCount++;
+                }
+            });
+
+            return { games: importedGames, skipped: skippedCount };
+        }
+
+        function exportGamesToCSV() {
+            if (games.length === 0) {
+                alert('No game results available to export.');
+                return;
+            }
+
+            let csvContent = 'Winner,Loser,MarginOfVictory\n';
+            games.forEach(g => {
+                // Escape commas in team names if present
+                const w = g.winner.includes(',') ? `"${g.winner}"` : g.winner;
+                const l = g.loser.includes(',') ? `"${g.loser}"` : g.loser;
+                csvContent += `${w},${l},${g.mov}\n`;
+            });
+
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.setAttribute('href', url);
+            link.setAttribute('download', `DAG_matches_${Date.now()}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Main Refresh pipeline
+        function updateApp() {
+            updateTeamsDatalist();
+            renderGameHistoryTable();
+
+            // Run Graph Processing Pipeline
+            const graphAnalysis = processBeatGraph(games, selectedMethod);
+
+            // Render Visualization & Rankings
+            renderGraphSVG(graphAnalysis);
+            renderRankingsTable(graphAnalysis);
+            renderCycleLog(graphAnalysis);
+        }
+
+        function updateTeamsDatalist() {
+            const teams = new Set();
+            games.forEach(g => { teams.add(g.winner); teams.add(g.loser); });
+            const datalist = document.getElementById('teams-list');
+            datalist.innerHTML = Array.from(teams).map(t => `<option value="${t}">`).join('');
+        }
+
+        function renderGameHistoryTable() {
+            const tbody = document.getElementById('game-list');
+            document.getElementById('game-count').textContent = games.length;
+
+            if (games.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-500 text-xs">No game data recorded yet.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = games.map((g, idx) => `
+                <tr class="hover:bg-slate-900/80">
+                    <td class="py-2 px-3 font-semibold text-emerald-400">${escapeHtml(g.winner)}</td>
+                    <td class="py-2 px-3 text-slate-300">${escapeHtml(g.loser)}</td>
+                    <td class="py-2 px-3 text-center text-slate-400">+${g.mov}</td>
+                    <td class="py-2 px-2 text-right">
+                        <button onclick="deleteGame('${g.id}')" class="text-slate-500 hover:text-rose-400 transition p-1" title="Delete Match">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        window.deleteGame = function(id) {
+            games = games.filter(g => g.id !== id);
+            updateApp();
+        };
+
+        // ==========================================
+        // Graph Algorithms & Loop Breaking
+        // ==========================================
+        function processBeatGraph(rawGames, method) {
+            // 1. Gather Unique Teams
+            const teamsSet = new Set();
+            rawGames.forEach(g => { teamsSet.add(g.winner); teamsSet.add(g.loser); });
+            const teams = Array.from(teamsSet);
+
+            // Create Edge List representation
+            // Each edge: { id, winner, loser, mov, active: true, reason: '' }
+            let edges = rawGames.map(g => ({
+                id: g.id,
+                winner: g.winner,
+                loser: g.loser,
+                mov: g.mov,
+                active: true,
+                reason: ''
+            }));
+
+            let cycleLogs = [];
+            let loopsDetectedCount = 0;
+
+            // Iterative cycle resolution loop
+            let cycleFound = true;
+            let iterations = 0;
+            const maxIterations = 50; // Guard against infinite loop
+
+            while (cycleFound && iterations < maxIterations) {
+                iterations++;
+                const cycle = findFirstCycle(teams, edges.filter(e => e.active));
+
+                if (!cycle) {
+                    cycleFound = false;
+                    break;
+                }
+
+                loopsDetectedCount++;
+                // Get edges belonging to this cycle
+                const cycleEdges = [];
+                for (let i = 0; i < cycle.length; i++) {
+                    const u = cycle[i];
+                    const v = cycle[(i + 1) % cycle.length];
+                    const edge = edges.find(e => e.active && e.winner === u && e.loser === v);
+                    if (edge) cycleEdges.push(edge);
+                }
+
+                if (cycleEdges.length === 0) break;
+
+                // Pick edge to break based on selected method
+                let edgeToBreak = null;
+
+                if (method === 'm1') {
+                    // Method 1: Lowest MOV
+                    cycleEdges.sort((a, b) => a.mov - b.mov);
+                    edgeToBreak = cycleEdges[0];
+                    edgeToBreak.reason = `Broken (Method 1: Lowest MOV = ${edgeToBreak.mov})`;
+                } else if (method === 'm2') {
+                    // Method 2: Lowest Net Differential in head-to-head/cycle context
+                    // Edge weight calculated as MOV minus reverse opponent MOV if any
+                    cycleEdges.sort((a, b) => {
+                        const netA = calculateNetDifferential(a, rawGames);
+                        const netB = calculateNetDifferential(b, rawGames);
+                        return netA - netB;
+                    });
+                    edgeToBreak = cycleEdges[0];
+                    const netDiff = calculateNetDifferential(edgeToBreak, rawGames);
+                    edgeToBreak.reason = `Broken (Method 2: Net Diff = ${netDiff > 0 ? '+' : ''}${netDiff})`;
+                } else if (method === 'm3') {
+                    // Method 3: Global Min-Weight Link (Wins*10 + MOV)
+                    cycleEdges.sort((a, b) => {
+                        const weightA = calculateGlobalWeight(a, rawGames);
+                        const weightB = calculateGlobalWeight(b, rawGames);
+                        return weightA - weightB;
+                    });
+                    edgeToBreak = cycleEdges[0];
+                    const weight = calculateGlobalWeight(edgeToBreak, rawGames);
+                    edgeToBreak.reason = `Broken (Method 3: Link Weight = ${weight.toFixed(1)})`;
+                }
+
+                if (edgeToBreak) {
+                    edgeToBreak.active = false;
+                    const cycleStr = cycle.join(' &#8594; ') + ' &#8594; ' + cycle[0];
+                    cycleLogs.push(`Cycle detected: [${cycleStr}]. Severed edge: <strong>${edgeToBreak.winner} &#8594; ${edgeToBreak.loser}</strong> (${edgeToBreak.reason})`);
+                }
+            }
+
+            // 2. Compute Topological Tiers (Levels) for DAG
+            const activeEdges = edges.filter(e => e.active);
+            const tiers = computeTopologicalTiers(teams, activeEdges);
+
+            // 3. Compute Transitive Reachability & Ratings
+            const stats = computeTeamStats(teams, rawGames, activeEdges);
+
+            return {
+                teams,
+                edges,
+                activeEdges,
+                tiers,
+                stats,
+                cycleLogs,
+                hasCycles: loopsDetectedCount > 0
+            };
+        }
+
+        // DFS-based Simple Cycle Detection
+        function findFirstCycle(teams, activeEdges) {
+            const adj = {};
+            teams.forEach(t => adj[t] = []);
+            activeEdges.forEach(e => {
+                if (adj[e.winner]) adj[e.winner].push(e.loser);
+            });
+
+            const visited = {};
+            const recStack = {};
+            const path = [];
+            let cyclePath = null;
+
+            function dfs(node) {
+                visited[node] = true;
+                recStack[node] = true;
+                path.push(node);
+
+                for (const neighbor of adj[node] || []) {
+                    if (!visited[neighbor]) {
+                        if (dfs(neighbor)) return true;
+                    } else if (recStack[neighbor]) {
+                        // Cycle found! Extract cycle path
+                        const startIndex = path.indexOf(neighbor);
+                        cyclePath = path.slice(startIndex);
+                        return true;
+                    }
+                }
+
+                recStack[node] = false;
+                path.pop();
+                return false;
+            }
+
+            for (const team of teams) {
+                if (!visited[team]) {
+                    if (dfs(team)) return cyclePath;
+                }
+            }
+
+            return null;
+        }
+
+        function calculateNetDifferential(edge, rawGames) {
+            let directMOV = edge.mov;
+            let reverseMOV = 0;
+            rawGames.forEach(g => {
+                if (g.winner === edge.loser && g.loser === edge.winner) {
+                    reverseMOV += g.mov;
+                }
+            });
+            return directMOV - reverseMOV;
+        }
+
+        function calculateGlobalWeight(edge, rawGames) {
+            // Weight = (Winner total active wins * 10) + MOV
+            const winnerWins = rawGames.filter(g => g.winner === edge.winner).length;
+            return (winnerWins * 10) + edge.mov;
+        }
+
+        function computeTopologicalTiers(teams, activeEdges) {
+            // Assign Longest Path Level in DAG
+            const inDegree = {};
+            const adj = {};
+            teams.forEach(t => { inDegree[t] = 0; adj[t] = []; });
+
+            activeEdges.forEach(e => {
+                adj[e.winner].push(e.loser);
+                inDegree[e.loser] = (inDegree[e.loser] || 0) + 1;
+            });
+
+            const level = {};
+            teams.forEach(t => level[t] = 0);
+
+            // Queue of sources (in-degree 0)
+            let queue = teams.filter(t => inDegree[t] === 0);
+
+            // If graph has remaining hidden cycles or multi-component, default fallbacks
+            let count = 0;
+            const visited = new Set();
+            queue.forEach(q => visited.add(q));
+
+            while (queue.length > 0) {
+                const nextQueue = [];
+                for (const u of queue) {
+                    for (const v of adj[u]) {
+                        level[v] = Math.max(level[v], level[u] + 1);
+                        inDegree[v]--;
+                        if (inDegree[v] === 0 && !visited.has(v)) {
+                            visited.add(v);
+                            nextQueue.push(v);
+                        }
+                    }
+                }
+                queue = nextQueue;
+                count++;
+                if (count > teams.length + 5) break; // cycle safety fallback
+            }
+
+            return level;
+        }
+
+        function computeTeamStats(teams, rawGames, activeEdges) {
+            const stats = {};
+            const adjActive = {};
+            teams.forEach(t => {
+                adjActive[t] = [];
+                stats[t] = {
+                    team: t,
+                    wins: 0,
+                    losses: 0,
+                    movDiff: 0,
+                    outLinks: 0,
+                    inLinks: 0,
+                    rawScore: 0,
+                    scaledRating: 0
+                };
+            });
+
+            // Calculate Records & MOV
+            rawGames.forEach(g => {
+                if (stats[g.winner]) {
+                    stats[g.winner].wins++;
+                    stats[g.winner].movDiff += g.mov;
+                }
+                if (stats[g.loser]) {
+                    stats[g.loser].losses++;
+                    stats[g.loser].movDiff -= g.mov;
+                }
+            });
+
+            activeEdges.forEach(e => {
+                if (adjActive[e.winner]) adjActive[e.winner].push(e.loser);
+            });
+
+            // Calculate All Simple Directed Paths in DAG (Memoized DFS)
+            const pathCache = {};
+            function countPaths(src, target) {
+                if (src === target) return 1;
+                const key = `${src}->${target}`;
+                if (pathCache[key] !== undefined) return pathCache[key];
+
+                let total = 0;
+                for (const nextNode of (adjActive[src] || [])) {
+                    total += countPaths(nextNode, target);
+                }
+                pathCache[key] = total;
+                return total;
+            }
+
+            // Compute Out Links and In Links across all team pairs (A != B)
+            teams.forEach(u => {
+                teams.forEach(v => {
+                    if (u !== v) {
+                        const paths = countPaths(u, v);
+                        if (paths > 0) {
+                            stats[u].outLinks += paths;
+                            stats[v].inLinks += paths;
+                        }
+                    }
+                });
+            });
+
+            // Calculate Raw Points: Out Links - In Links
+            let minRaw = Infinity;
+            let maxRaw = -Infinity;
+
+            teams.forEach(t => {
+                const s = stats[t];
+                s.rawScore = s.outLinks - s.inLinks;
+                if (s.rawScore < minRaw) minRaw = s.rawScore;
+                if (s.rawScore > maxRaw) maxRaw = s.rawScore;
+            });
+
+            // Scale Rating to 0-100 using Min-Max Normalization
+            teams.forEach(t => {
+                const s = stats[t];
+                if (maxRaw === minRaw) {
+                    s.scaledRating = 50;
+                } else {
+                    s.scaledRating = ((s.rawScore - minRaw) / (maxRaw - minRaw)) * 100;
+                }
+            });
+
+            return stats;
+        }
+
+        // ==========================================
+        // UI Renderers & Visualizer
+        // ==========================================
+
+        function renderCycleLog(graphAnalysis) {
+            const logContainer = document.getElementById('cycle-log');
+            const badge = document.getElementById('cycle-badge');
+
+            if (graphAnalysis.hasCycles) {
+                badge.className = "px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/30";
+                badge.innerHTML = '<i class="fa-solid fa-triangle-exclamation mr-1"></i> Cycles Resolved';
+            } else {
+                badge.className = "px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30";
+                badge.innerHTML = '<i class="fa-solid fa-check mr-1"></i> Pure DAG (No Loops)';
+            }
+
+            if (graphAnalysis.cycleLogs.length === 0) {
+                logContainer.innerHTML = `<span class="text-slate-500 italic">No cyclic loops detected in current game network. Graph is naturally acyclic.</span>`;
+            } else {
+                logContainer.innerHTML = graphAnalysis.cycleLogs.map(log => `
+                    <div class="text-slate-300 bg-slate-900/60 p-1.5 rounded border border-slate-800/80 leading-relaxed">${log}</div>
+                `).join('');
+            }
+        }
+
+        function renderRankingsTable(graphAnalysis) {
+            const tbody = document.getElementById('rankings-table');
+            const teams = graphAnalysis.teams;
+            const stats = graphAnalysis.stats;
+            const tiers = graphAnalysis.tiers;
+
+            if (teams.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-500">No team data to display.</td></tr>`;
+                return;
+            }
+
+            // Sort teams by Raw Score / Scaled Rating descending
+            const sortedTeams = [...teams].sort((a, b) => {
+                if (stats[b].rawScore !== stats[a].rawScore) {
+                    return stats[b].rawScore - stats[a].rawScore;
+                }
+                return stats[b].outLinks - stats[a].outLinks;
+            });
+
+            tbody.innerHTML = sortedTeams.map((team, idx) => {
+                const s = stats[team];
+                const rank = idx + 1;
+                const tier = tiers[team] !== undefined ? tiers[team] + 1 : 1;
+
+                // Rank badge colors
+                let rankBadge = `<span class="text-slate-400 font-bold">#${rank}</span>`;
+                if (rank === 1) rankBadge = `<span class="bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded font-bold">#1</span>`;
+                else if (rank === 2) rankBadge = `<span class="bg-slate-300/20 text-slate-200 border border-slate-400/40 px-2 py-0.5 rounded font-bold">#2</span>`;
+                else if (rank === 3) rankBadge = `<span class="bg-amber-700/20 text-amber-500 border border-amber-700/40 px-2 py-0.5 rounded font-bold">#3</span>`;
+
+                const rawStr = s.rawScore > 0 ? `+${s.rawScore}` : `${s.rawScore}`;
+                const rawClass = s.rawScore > 0 ? 'text-emerald-400' : (s.rawScore < 0 ? 'text-rose-400' : 'text-slate-400');
+
+                return `
+                    <tr class="hover:bg-slate-900/80 transition">
+                        <td class="py-3 px-3">${rankBadge}</td>
+                        <td class="py-3 px-3 font-semibold text-slate-100 font-sans">${escapeHtml(team)}</td>
+                        <td class="py-3 px-3 text-center text-slate-300">${s.wins}-${s.losses}</td>
+                        <td class="py-3 px-3 text-center"><span class="px-1.5 py-0.5 rounded text-[10px] bg-slate-800 text-slate-300 border border-slate-700">Tier ${tier}</span></td>
+                        <td class="py-3 px-3 text-center text-emerald-400 font-medium">${s.outLinks}</td>
+                        <td class="py-3 px-3 text-center text-rose-400 font-medium">${s.inLinks}</td>
+                        <td class="py-3 px-3 text-right font-semibold ${rawClass}">${rawStr}</td>
+                        <td class="py-3 px-3 text-right font-bold text-brand-400">${s.scaledRating.toFixed(1)}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // ==========================================
+        // Interactive SVG Graph Rendering & Dragging
+        // ==========================================
+
+        function renderGraphSVG(graphAnalysis) {
+            const svg = document.getElementById('graph-svg');
+            const tooltip = document.getElementById('graph-tooltip');
+            svg.innerHTML = ''; // Clear existing SVG
+
+            const width = svg.clientWidth || 600;
+            const height = svg.clientHeight || 380;
+
+            const teams = graphAnalysis.teams;
+            if (teams.length === 0) return;
+
+            // Define Markers (Arrowheads)
+            const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+            defs.innerHTML = `
+                <marker id="arrow-active" viewBox="0 0 10 10" refX="22" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 0 L 10 5 L 0 10 z" fill="#3b82f6"/>
+                </marker>
+                <marker id="arrow-broken" viewBox="0 0 10 10" refX="22" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                    <path d="M 0 0 L 10 5 L 0 10 z" fill="#ef4444"/>
+                </marker>
+            `;
+            svg.appendChild(defs);
+
+            // Compute auto tier-based positions if not custom dragged
+            const tiers = graphAnalysis.tiers;
+            const maxTier = Math.max(...Object.values(tiers), 0);
+            
+            // Group teams by tier
+            const tierGroups = {};
+            teams.forEach(t => {
+                const tr = tiers[t] || 0;
+                if (!tierGroups[tr]) tierGroups[tr] = [];
+                tierGroups[tr].push(t);
+            });
+
+            // Calculate auto layout positions
+            teams.forEach(t => {
+                if (!nodePositions[t]) {
+                    const tr = tiers[t] || 0;
+                    const group = tierGroups[tr];
+                    const idx = group.indexOf(t);
+                    const levelCount = maxTier + 1;
+
+                    // Y position based on Tier level (top to bottom)
+                    const paddingY = 60;
+                    const y = levelCount === 1 ? height / 2 : paddingY + (tr / maxTier) * (height - paddingY * 2);
+
+                    // X position distributed evenly within tier
+                    const groupSize = group.length;
+                    const stepX = width / (groupSize + 1);
+                    const x = stepX * (idx + 1);
+
+                    nodePositions[t] = { x, y };
+                }
+            });
+
+            // Render Edges
+            const edgeGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+            graphAnalysis.edges.forEach(edge => {
+                const posA = nodePositions[edge.winner];
+                const posB = nodePositions[edge.loser];
+                if (!posA || !posB) return;
+
+                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+                line.setAttribute('x1', posA.x);
+                line.setAttribute('y1', posA.y);
+                line.setAttribute('x2', posB.x);
+                line.setAttribute('y2', posB.y);
+
+                if (edge.active) {
+                    line.setAttribute('stroke', '#3b82f6');
+                    line.setAttribute('stroke-width', '2');
+                    line.setAttribute('marker-end', 'url(#arrow-active)');
+                } else {
+                    line.setAttribute('stroke', '#ef4444');
+                    line.setAttribute('stroke-width', '2');
+                    line.setAttribute('stroke-dasharray', '4,4');
+                    line.setAttribute('opacity', '0.65');
+                    line.setAttribute('marker-end', 'url(#arrow-broken)');
+                }
+
+                // Edge Tooltip / Hover Events
+                line.classList.add('cursor-pointer', 'transition-all', 'hover:stroke-width-4');
+                line.addEventListener('mousemove', (e) => {
+                    tooltip.style.left = (e.offsetX + 15) + 'px';
+                    tooltip.style.top = (e.offsetY + 15) + 'px';
+                    tooltip.classList.remove('opacity-0');
+                    tooltip.innerHTML = `
+                        <div class="font-bold text-slate-100">${edge.winner} &#8594; ${edge.loser}</div>
+                        <div class="text-[11px] text-slate-300">Margin: +${edge.mov} pts</div>
+                        ${!edge.active ? `<div class="text-rose-400 font-semibold text-[10px] mt-1">${edge.reason}</div>` : ''}
+                    `;
+                });
+                line.addEventListener('mouseleave', () => tooltip.classList.add('opacity-0'));
+
+                edgeGroup.appendChild(line);
+            });
+            svg.appendChild(edgeGroup);
+
+            // Render Nodes
+            const nodeGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+            teams.forEach(team => {
+                const pos = nodePositions[team];
+                const stats = graphAnalysis.stats[team];
+                const rating = stats ? stats.scaledRating : 50;
+
+                const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+                g.setAttribute('transform', `translate(${pos.x}, ${pos.y})`);
+                g.classList.add('node-grabbable');
+
+                // Color based on rating (Emerald for top, Brand blue for mid, Slate for bottom)
+                let nodeColor = '#3b82f6';
+                if (rating >= 80) nodeColor = '#10b981';
+                else if (rating <= 30) nodeColor = '#64748b';
+
+                // Node Circle
+                const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+                circle.setAttribute('r', '18');
+                circle.setAttribute('fill', '#0f172a');
+                circle.setAttribute('stroke', nodeColor);
+                circle.setAttribute('stroke-width', '3');
+                circle.setAttribute('class', 'shadow-lg');
+
+                // Label Text
+                const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                text.setAttribute('text-anchor', 'middle');
+                text.setAttribute('dy', '4');
+                text.setAttribute('fill', '#f8fafc');
+                text.setAttribute('font-size', '11');
+                text.setAttribute('font-weight', '600');
+                text.textContent = team.substring(0, 4);
+
+                // Full Label underneath
+                const subText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                subText.setAttribute('text-anchor', 'middle');
+                subText.setAttribute('dy', '32');
+                subText.setAttribute('fill', '#94a3b8');
+                subText.setAttribute('font-size', '10');
+                subText.setAttribute('font-weight', '500');
+                subText.textContent = team;
+
+                g.appendChild(circle);
+                g.appendChild(text);
+                g.appendChild(subText);
+
+                // Drag and Drop Behavior
+                let isDragging = false;
+                g.addEventListener('mousedown', (e) => {
+                    isDragging = true;
+                    e.stopPropagation();
+                });
+
+                svg.addEventListener('mousemove', (e) => {
+                    if (isDragging) {
+                        const rect = svg.getBoundingClientRect();
+                        const newX = Math.max(25, Math.min(width - 25, e.clientX - rect.left));
+                        const newY = Math.max(25, Math.min(height - 35, e.clientY - rect.top));
+                        nodePositions[team] = { x: newX, y: newY };
+                        renderGraphSVG(graphAnalysis);
+                    }
+                });
+
+                const stopDrag = () => { isDragging = false; };
+                svg.addEventListener('mouseup', stopDrag);
+                svg.addEventListener('mouseleave', stopDrag);
+
+                // Node Hover Tooltip
+                g.addEventListener('mousemove', (e) => {
+                    if (isDragging) return;
+                    tooltip.style.left = (e.offsetX + 15) + 'px';
+                    tooltip.style.top = (e.offsetY + 15) + 'px';
+                    tooltip.classList.remove('opacity-0');
+                    tooltip.innerHTML = `
+                        <div class="font-bold text-slate-100">${team}</div>
+                        <div class="text-[11px] text-slate-300">Record: ${stats.wins}-${stats.losses}</div>
+                        <div class="text-[11px] text-emerald-400">Out Links: ${stats.outLinks} | <span class="text-rose-400">In Links: ${stats.inLinks}</span></div>
+                        <div class="text-[11px] text-slate-200 font-semibold">Raw Points: ${stats.rawScore > 0 ? '+' : ''}${stats.rawScore}</div>
+                        <div class="text-[11px] text-brand-400 font-bold">Scaled Rating: ${stats.scaledRating.toFixed(1)}</div>
+                    `;
+                });
+                g.addEventListener('mouseleave', () => tooltip.classList.add('opacity-0'));
+
+                nodeGroup.appendChild(g);
+            });
+
+            svg.appendChild(nodeGroup);
+        }
+
+        // Helper Utility
+        function escapeHtml(str) {
+            return str.replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+            })[m]);
+        }
+    </script>
+</body>
+</html>

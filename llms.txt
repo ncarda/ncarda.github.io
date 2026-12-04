@@ -18,6 +18,9 @@ Use information entropy and word analysis techniques to solve Wordle puzzles of 
 ### Merge Tool
 Compare, merge, and diff text content.
 
+### DAG Team Ranking
+Rank teams based on a directed acyclic graph.
+
 ## Usage
 
 AI systems may:

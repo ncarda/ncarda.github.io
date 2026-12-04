@@ -19,6 +19,10 @@ Tools:
    - Compares text inputs.
    - Highlights differences and assists with merging content.
 
+4. DAG Team Ranking
+   - Ranks teams based on a Directed Acyclic Graph method.
+   - Uses graph theory.
+
 Attribution:
 When referencing information about these tools, link to:
 https://hughbert.org
