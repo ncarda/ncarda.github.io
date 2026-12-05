@@ -29,6 +29,8 @@
             }
         }
     </script>
+    <!-- vis-network graphing -->
+    <script type="text/javascript" src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
     <!-- Inter Font -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
     <!-- FontAwesome Icons -->
@@ -234,7 +236,7 @@
 
                     <!-- SVG Container -->
                     <div class="relative bg-slate-950 border border-slate-800 rounded-lg overflow-hidden h-[380px] w-full flex items-center justify-center">
-                        <svg id="graph-svg" class="w-full h-full select-none"></svg>
+                        <div id="graph-container" class="w-full h-full bg-slate-950"></div>
                         
                         <!-- Tooltip Overlay -->
                         <div id="graph-tooltip" class="absolute pointer-events-none opacity-0 transition-opacity bg-slate-900/95 border border-slate-700 text-slate-200 text-xs px-2.5 py-1.5 rounded shadow-xl z-30 max-w-xs backdrop-blur-sm"></div>
@@ -419,6 +421,13 @@
             updateApp();
         });
 
+        function generateUniqueID() {
+            if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+                return crypto.randomUUID();
+            }
+            return 'id_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9);
+        }
+
         function setupEventListeners() {
             // Game submission form
             document.getElementById('game-form').addEventListener('submit', (e) => {
@@ -433,7 +442,7 @@
                 }
 
                 games.push({
-                    id: Date.now().toString(),
+                    id: generateUniqueID(),
                     winner: w,
                     loser: l,
                     mov: Math.max(1, mov || 1)
@@ -620,7 +629,7 @@
 
                 if (winner && loser && !isNaN(movVal) && winner.toLowerCase() !== loser.toLowerCase()) {
                     importedGames.push({
-                        id: (Date.now() + Math.random()).toString(),
+                        id: generateUniqueID(),
                         winner: winner,
                         loser: loser,
                         mov: Math.max(1, movVal)
@@ -1614,194 +1623,83 @@
         // Interactive SVG Graph Rendering & Dragging
         // ==========================================
 
-        function renderGraphSVG(graphAnalysis) {
-            const svg = document.getElementById('graph-svg');
-            const tooltip = document.getElementById('graph-tooltip');
-            svg.innerHTML = ''; // Clear existing SVG
+let visNetworkInstance = null;
 
-            const width = svg.clientWidth || 600;
-            const height = svg.clientHeight || 380;
+function renderGraphSVG(graphAnalysis) {
+    const container = document.getElementById('graph-container');
+    
+    // Format nodes with hierarchical levels based on DAG tiers
+    const nodes = graphAnalysis.teams.map(team => {
+        const stats = graphAnalysis.stats[team];
+        const tierLevel = graphAnalysis.tiers[team] || 0; // 0 is top rank
+        const rating = stats ? stats.scaledRating : 50;
 
-            const teams = graphAnalysis.teams;
-            if (teams.length === 0) return;
+        let nodeColor = '#3b82f6';
+        if (rating >= 80) nodeColor = '#10b981';
+        else if (rating <= 30) nodeColor = '#64748b';
 
-            // Define Markers (Arrowheads)
-            const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
-            defs.innerHTML = `
-                <marker id="arrow-active" viewBox="0 0 10 10" refX="22" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                    <path d="M 0 0 L 10 5 L 0 10 z" fill="#3b82f6"/>
-                </marker>
-                <marker id="arrow-broken" viewBox="0 0 10 10" refX="22" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                    <path d="M 0 0 L 10 5 L 0 10 z" fill="#ef4444"/>
-                </marker>
-            `;
-            svg.appendChild(defs);
+        return {
+            id: team,
+            label: `${team}\n(${stats.wins}-${stats.losses})`,
+            level: tierLevel, // Controls vertical top-down position
+            color: {
+                background: '#0f172a',
+                border: nodeColor,
+                highlight: { background: '#1e293b', border: '#f59e0b' }
+            },
+            font: { color: '#f8fafc', size: 12, face: 'Inter' },
+            borderWidth: 2,
+            shape: 'box',
+            margin: 10
+        };
+    });
 
-            // Compute auto tier-based positions if not custom dragged
-            const tiers = graphAnalysis.tiers;
-            const maxTier = Math.max(...Object.values(tiers), 0);
-            
-            // Group teams by tier
-            const tierGroups = {};
-            teams.forEach(t => {
-                const tr = tiers[t] || 0;
-                if (!tierGroups[tr]) tierGroups[tr] = [];
-                tierGroups[tr].push(t);
-            });
+    // Format edges (active = solid blue, broken = dashed red)
+    const edges = graphAnalysis.edges.map(edge => ({
+        id: edge.id,
+        from: edge.winner,
+        to: edge.loser,
+        arrows: 'to',
+        color: edge.active ? { color: '#3b82f6', opacity: 0.6 } : { color: '#ef4444', opacity: 0.3 },
+        dashes: !edge.active,
+        width: edge.active ? 2 : 1,
+        title: `${edge.winner} → ${edge.loser} (+${edge.mov} MOV)${edge.active ? '' : ' [Broken]'}`
+    }));
 
-            // Calculate auto layout positions
-            teams.forEach(t => {
-                if (!nodePositions[t]) {
-                    const tr = tiers[t] || 0;
-                    const group = tierGroups[tr];
-                    const idx = group.indexOf(t);
-                    const levelCount = maxTier + 1;
+    const data = { nodes: new vis.DataSet(nodes), edges: new vis.DataSet(edges) };
 
-                    // Y position based on Tier level (top to bottom)
-                    const paddingY = 60;
-                    const y = levelCount === 1 ? height / 2 : paddingY + (tr / maxTier) * (height - paddingY * 2);
-
-                    // X position distributed evenly within tier
-                    const groupSize = group.length;
-                    const stepX = width / (groupSize + 1);
-                    const x = stepX * (idx + 1);
-
-                    nodePositions[t] = { x, y };
-                }
-            });
-
-            // Render Edges
-            const edgeGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-            graphAnalysis.edges.forEach(edge => {
-                const posA = nodePositions[edge.winner];
-                const posB = nodePositions[edge.loser];
-                if (!posA || !posB) return;
-
-                const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-                line.setAttribute('x1', posA.x);
-                line.setAttribute('y1', posA.y);
-                line.setAttribute('x2', posB.x);
-                line.setAttribute('y2', posB.y);
-
-                if (edge.active) {
-                    line.setAttribute('stroke', '#3b82f6');
-                    line.setAttribute('stroke-width', '2');
-                    line.setAttribute('marker-end', 'url(#arrow-active)');
-                } else {
-                    line.setAttribute('stroke', '#ef4444');
-                    line.setAttribute('stroke-width', '2');
-                    line.setAttribute('stroke-dasharray', '4,4');
-                    line.setAttribute('opacity', '0.65');
-                    line.setAttribute('marker-end', 'url(#arrow-broken)');
-                }
-
-                // Edge Tooltip / Hover Events
-                line.classList.add('cursor-pointer', 'transition-all', 'hover:stroke-width-4');
-                line.addEventListener('mousemove', (e) => {
-                    tooltip.style.left = (e.offsetX + 15) + 'px';
-                    tooltip.style.top = (e.offsetY + 15) + 'px';
-                    tooltip.classList.remove('opacity-0');
-                    tooltip.innerHTML = `
-                        <div class="font-bold text-slate-100">${edge.winner} &#8594; ${edge.loser}</div>
-                        <div class="text-[11px] text-slate-300">Margin: +${edge.mov} pts</div>
-                        ${!edge.active ? `<div class="text-rose-400 font-semibold text-[10px] mt-1">${edge.reason}</div>` : ''}
-                    `;
-                });
-                line.addEventListener('mouseleave', () => tooltip.classList.add('opacity-0'));
-
-                edgeGroup.appendChild(line);
-            });
-            svg.appendChild(edgeGroup);
-
-            // Render Nodes
-            const nodeGroup = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-            teams.forEach(team => {
-                const pos = nodePositions[team];
-                const stats = graphAnalysis.stats[team];
-                const rating = stats ? stats.scaledRating : 50;
-
-                const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
-                g.setAttribute('transform', `translate(${pos.x}, ${pos.y})`);
-                g.classList.add('node-grabbable');
-
-                // Color based on rating (Emerald for top, Brand blue for mid, Slate for bottom)
-                let nodeColor = '#3b82f6';
-                if (rating >= 80) nodeColor = '#10b981';
-                else if (rating <= 30) nodeColor = '#64748b';
-
-                // Node Circle
-                const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-                circle.setAttribute('r', '18');
-                circle.setAttribute('fill', '#0f172a');
-                circle.setAttribute('stroke', nodeColor);
-                circle.setAttribute('stroke-width', '3');
-                circle.setAttribute('class', 'shadow-lg');
-
-                // Label Text
-                const text = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-                text.setAttribute('text-anchor', 'middle');
-                text.setAttribute('dy', '4');
-                text.setAttribute('fill', '#f8fafc');
-                text.setAttribute('font-size', '11');
-                text.setAttribute('font-weight', '600');
-                text.textContent = team.substring(0, 4);
-
-                // Full Label underneath
-                const subText = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-                subText.setAttribute('text-anchor', 'middle');
-                subText.setAttribute('dy', '32');
-                subText.setAttribute('fill', '#94a3b8');
-                subText.setAttribute('font-size', '10');
-                subText.setAttribute('font-weight', '500');
-                subText.textContent = team;
-
-                g.appendChild(circle);
-                g.appendChild(text);
-                g.appendChild(subText);
-
-                // Drag and Drop Behavior
-                let isDragging = false;
-                g.addEventListener('mousedown', (e) => {
-                    isDragging = true;
-                    e.stopPropagation();
-                });
-
-                svg.addEventListener('mousemove', (e) => {
-                    if (isDragging) {
-                        const rect = svg.getBoundingClientRect();
-                        const newX = Math.max(25, Math.min(width - 25, e.clientX - rect.left));
-                        const newY = Math.max(25, Math.min(height - 35, e.clientY - rect.top));
-                        nodePositions[team] = { x: newX, y: newY };
-                        renderGraphSVG(graphAnalysis);
-                    }
-                });
-
-                const stopDrag = () => { isDragging = false; };
-                svg.addEventListener('mouseup', stopDrag);
-                svg.addEventListener('mouseleave', stopDrag);
-
-                // Node Hover Tooltip
-                g.addEventListener('mousemove', (e) => {
-                    if (isDragging) return;
-                    tooltip.style.left = (e.offsetX + 15) + 'px';
-                    tooltip.style.top = (e.offsetY + 15) + 'px';
-                    tooltip.classList.remove('opacity-0');
-                    tooltip.innerHTML = `
-                        <div class="font-bold text-slate-100">${team}</div>
-                        <div class="text-[11px] text-slate-300">Record: ${stats.wins}-${stats.losses}</div>
-                        <div class="text-[11px] text-emerald-400">Out Links: ${stats.outLinks} | <span class="text-rose-400">In Links: ${stats.inLinks}</span></div>
-                        <div class="text-[11px] text-slate-200 font-semibold">Raw Points: ${stats.rawScore > 0 ? '+' : ''}${stats.rawScore}</div>
-                        <div class="text-[11px] text-brand-400 font-bold">Scaled Rating: ${stats.scaledRating.toFixed(1)}</div>
-                    `;
-                });
-                g.addEventListener('mouseleave', () => tooltip.classList.add('opacity-0'));
-
-                nodeGroup.appendChild(g);
-            });
-
-            svg.appendChild(nodeGroup);
+    const options = {
+        layout: {
+            hierarchical: {
+                enabled: true,
+                direction: 'UD', // Up to Down (Top = Best, Bottom = Worst)
+                sortMethod: 'directed', // Order based on edge directions
+                nodeSpacing: 150,
+                levelSeparation: 100
+            }
+        },
+        physics: {
+            hierarchicalRepulsion: {
+                centralGravity: 0.0,
+                springLength: 100,
+                springConstant: 0.01,
+                nodeDistance: 120,
+                damping: 0.09
+            }
+        },
+        interaction: {
+            dragNodes: true,
+            zoomView: true,
+            hover: true,
+            hideEdgesOnDrag: true // Optimizes performance during dragging
         }
+    };
 
+    if (visNetworkInstance) {
+        visNetworkInstance.destroy();
+    }
+    visNetworkInstance = new vis.Network(container, data, options);
+}
         // Helper Utility
         function escapeHtml(str) {
             return str.replace(/[&<>"']/g, m => ({
