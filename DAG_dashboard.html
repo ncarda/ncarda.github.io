@@ -157,17 +157,9 @@
 
                     <div class="space-y-2.5">
                         <label class="relative flex items-start p-3 rounded-lg border border-slate-800 bg-slate-950/60 hover:bg-slate-950 cursor-pointer transition">
-                            <input type="radio" name="loop-method" value="m1" checked class="mt-0.5 text-brand-500 focus:ring-0 focus:ring-offset-0 bg-slate-900 border-slate-700">
+                            <input type="radio" name="loop-method" value="m2" checked class="mt-0.5 text-brand-500 focus:ring-0 focus:ring-offset-0 bg-slate-900 border-slate-700">
                             <div class="ml-3 text-xs">
-                                <span class="font-semibold text-slate-200 block">Method 1: Sever Shortest Loop</span>
-                                <span class="text-slate-400 text-[11px] leading-relaxed">Finds the shortest cyclic loop and removes all edges in that loop simultaneously.</span>
-                            </div>
-                        </label>
-
-                        <label class="relative flex items-start p-3 rounded-lg border border-slate-800 bg-slate-950/60 hover:bg-slate-950 cursor-pointer transition">
-                            <input type="radio" name="loop-method" value="m2" class="mt-0.5 text-brand-500 focus:ring-0 focus:ring-offset-0 bg-slate-900 border-slate-700">
-                            <div class="ml-3 text-xs">
-                                <span class="font-semibold text-slate-200 block">Method 2: Minimum Feedback Arc Set (Unweighted)</span>
+                                <span class="font-semibold text-slate-200 block">Method 1: Minimum Feedback Arc Set (Unweighted)</span>
                                 <span class="text-slate-400 text-[11px] leading-relaxed">Finds the absolute minimum number of total edges to remove to eliminate all cycles.</span>
                             </div>
                         </label>
@@ -175,10 +167,19 @@
                         <label class="relative flex items-start p-3 rounded-lg border border-slate-800 bg-slate-950/60 hover:bg-slate-950 cursor-pointer transition">
                             <input type="radio" name="loop-method" value="m3" class="mt-0.5 text-brand-500 focus:ring-0 focus:ring-offset-0 bg-slate-900 border-slate-700">
                             <div class="ml-3 text-xs">
-                                <span class="font-semibold text-slate-200 block">Method 3: Minimum Feedback Arc Set (MOV Weighted)</span>
+                                <span class="font-semibold text-slate-200 block">Method 2: Minimum Feedback Arc Set (MOV Weighted)</span>
                                 <span class="text-slate-400 text-[11px] leading-relaxed">Finds the Feedback Arc Set that minimizes total removed Margin of Victory (MOV).</span>
                             </div>
                         </label>
+
+                        <label class="relative flex items-start p-3 rounded-lg border border-slate-800 bg-slate-950/60 hover:bg-slate-950 cursor-pointer transition">
+                            <input type="radio" name="loop-method" value="m1" class="mt-0.5 text-brand-500 focus:ring-0 focus:ring-offset-0 bg-slate-900 border-slate-700">
+                            <div class="ml-3 text-xs">
+                                <span class="font-semibold text-slate-200 block">Method 3: Sever Shortest Loop</span>
+                                <span class="text-slate-400 text-[11px] leading-relaxed">Finds the shortest cyclic loop and removes all edges in that loop simultaneously.</span>
+                            </div>
+                        </label>
+
                     </div>
 
                     <!-- Cycle Log Output -->
@@ -304,9 +305,9 @@
                 <div class="border-t border-slate-800 pt-3">
                     <h4 class="font-semibold text-sm text-emerald-400 mb-2">2. Loop Breaking Methods</h4>
                     <ul class="space-y-2 text-slate-400">
-                        <li><strong class="text-slate-200">Method 1 (Sever Shortest Loop):</strong> Identifies the shortest cycle using BFS and severs all edges in that cycle simultaneously.</li>
-                        <li><strong class="text-slate-200">Method 2 (Minimum Feedback Arc Set - Unweighted):</strong> Finds an optimal vertex order / topological order that minimizes the total count of backward edges (arcs) required to break all graph cycles.</li>
-                        <li><strong class="text-slate-200">Method 3 (Minimum Feedback Arc Set - MOV Weighted):</strong> Finds an optimal vertex order that minimizes the total sum of Margin of Victory (MOV) weights on back-edges. Weakest/narrowest victories are prioritized for removal.</li>
+                        <li><strong class="text-slate-200">Method 1 (Minimum Feedback Arc Set - Unweighted):</strong> Finds an optimal vertex order / topological order that minimizes the total count of backward edges (arcs) required to break all graph cycles.</li>
+                        <li><strong class="text-slate-200">Method 2 (Minimum Feedback Arc Set - MOV Weighted):</strong> Finds an optimal vertex order that minimizes the total sum of Margin of Victory (MOV) weights on back-edges. Weakest/narrowest victories are prioritized for removal.</li>
+                        <li><strong class="text-slate-200">Method 3 (Sever Shortest Loop):</strong> Identifies the shortest cycle using BFS and severs all edges in that cycle simultaneously.</li>
                     </ul>
                 </div>
                 <div class="border-t border-slate-800 pt-3">
@@ -389,7 +390,7 @@
         // DAG Core State & Data
         // ==========================================
         let games = [];
-        let selectedMethod = 'm1';
+        let selectedMethod = 'm2';
         let visNetworkInstance = null;
         let previousRanks = {};
 
@@ -773,7 +774,7 @@
                             const eToBreak = activeEdges.find(e => e.winner === u && e.loser === v);
                             if (eToBreak) {
                                 eToBreak.active = false;
-                                eToBreak.reason = `Broken (Method 1: Shortest Loop member)`;
+                                eToBreak.reason = `Broken (Method 3: Shortest Loop member)`;
                                 severedNames.push(`${u}&#8594;${v}`);
                             }
                         }
@@ -791,9 +792,9 @@
                     fasResult.removedEdges.forEach(e => {
                         e.active = false;
                         if (isWeighted) {
-                            e.reason = `Broken (Method 3: Weighted Minimum FAS - MOV ${e.mov})`;
+                            e.reason = `Broken (Method 2: Weighted Minimum FAS - MOV ${e.mov})`;
                         } else {
-                            e.reason = `Broken (Method 2: Minimum FAS Edge)`;
+                            e.reason = `Broken (Method 1: Minimum FAS Edge)`;
                         }
                     });
 
