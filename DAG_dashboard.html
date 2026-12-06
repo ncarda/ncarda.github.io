@@ -63,8 +63,7 @@
                     <h1 class="font-bold text-lg leading-tight tracking-tight text-white flex items-center gap-2">
                         Directed Acyclic Graph <span class="bg-brand-500/20 text-brand-400 text-xs px-2 py-0.5 rounded border border-brand-500/30 font-medium">Analytics Engine</span>
                     </h1>
-                    <p class="text-xs text-slate-400">Directed Graph Loop-Breaking & Ranking System</p>
-                    <div><a href="index.html" class="back-link">&larr; Back to Directory</a></div>
+                    <p class="text-xs text-slate-400">Directed Graph Loop-Breaking & Geometric Decay Path Ranking System</p>
                 </div>
             </div>
 
@@ -225,16 +224,31 @@
 
                 <!-- Graph Visualizer Card -->
                 <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl flex flex-col relative">
-                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 mb-3 border-b border-slate-800 pb-3">
+                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-3 border-b border-slate-800 pb-3">
                         <div>
                             <h3 class="text-sm font-bold text-slate-100 flex items-center gap-2">
                                 <i class="fa-solid fa-circle-nodes text-indigo-400"></i> DAG Visualization
                             </h3>
-                            <p class="text-[11px] text-slate-400">Arrows show directed wins (Winner &#8594; Loser). Top hierarchy = higher rank.</p>
+                            <p class="text-[11px] text-slate-400">Click a node to highlight win/loss lineages. Edge width = MOV.</p>
                         </div>
-                        <div class="flex items-center gap-3 text-[11px] text-slate-400">
-                            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-brand-500 inline-block"></span> Active Edge</span>
-                            <span class="flex items-center gap-1.5"><span class="w-2.5 h-0.5 bg-rose-500 inline-block border border-dashed border-rose-500"></span> Broken Edge</span>
+                        <div class="flex flex-wrap items-center gap-2 text-xs">
+                            <!-- Layout Selector -->
+                            <div class="flex bg-slate-950 p-1 rounded-lg border border-slate-800">
+                                <button id="graph-layout-ud" title="Top-Down Hierarchy" class="px-2.5 py-1 text-[11px] font-medium rounded transition bg-brand-600 text-white">Top-Down</button>
+                                <button id="graph-layout-lr" title="Left-Right Flow" class="px-2.5 py-1 text-[11px] font-medium rounded transition text-slate-400 hover:text-white">Left-Right</button>
+                                <button id="graph-layout-free" title="Force-Directed Organic Cluster" class="px-2.5 py-1 text-[11px] font-medium rounded transition text-slate-400 hover:text-white">Organic</button>
+                            </div>
+
+                            <!-- Broken Edges Toggle -->
+                            <button id="graph-toggle-broken" class="px-2.5 py-1 text-[11px] font-medium bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-lg transition flex items-center gap-1.5">
+                                <i class="fa-solid fa-eye text-rose-400"></i>
+                                <span id="toggle-broken-label">Broken Arcs (On)</span>
+                            </button>
+
+                            <!-- Center Graph -->
+                            <button id="btn-center-graph" title="Center View" class="px-2.5 py-1 text-[11px] font-medium bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-lg transition">
+                                <i class="fa-solid fa-expand text-brand-400"></i>
+                            </button>
                         </div>
                     </div>
 
@@ -244,7 +258,7 @@
                         <div id="graph-tooltip" class="absolute pointer-events-none opacity-0 transition-opacity bg-slate-900/95 border border-slate-700 text-slate-200 text-xs px-2.5 py-1.5 rounded shadow-xl z-30 max-w-xs backdrop-blur-sm"></div>
                     </div>
                     <div class="mt-2 flex items-center justify-between text-[11px] text-slate-500">
-                        <span><i class="fa-solid fa-hand-pointer mr-1"></i> Drag nodes to reposition layout</span>
+                        <span><i class="fa-solid fa-hand-pointer mr-1"></i> Click any node to focus subtree. Drag to reposition.</span>
                         <button id="btn-reset-layout" class="text-brand-400 hover:text-brand-300 transition">Reset Auto Layout</button>
                     </div>
                 </div>
@@ -256,7 +270,10 @@
                             <h3 class="text-sm font-bold text-slate-100 flex items-center gap-2">
                                 <i class="fa-solid fa-trophy text-amber-400"></i> Ratings & Rankings Matrix
                             </h3>
-                            <p class="text-[11px] text-slate-400">Ranked by Out Links minus In Links total paths in DAG scaled to 0–100.</p>
+                            <p class="text-[11px] text-slate-400">Click any team row to highlight lineage in graph. Ranked by Out Links minus In Links (&alpha;<sup>L-1</sup> weighted).</p>
+                        </div>
+                        <div id="alpha-badge-container" class="flex items-center gap-2">
+                            <!-- Injected dynamic alpha badge -->
                         </div>
                     </div>
 
@@ -268,9 +285,9 @@
                                     <th class="py-2.5 px-3">Team</th>
                                     <th class="py-2.5 px-3 text-center">Record</th>
                                     <th class="py-2.5 px-3 text-center">Rank Change</th>
-                                    <th class="py-2.5 px-3 text-center" title="Total directed paths originating from this team">Out Links</th>
-                                    <th class="py-2.5 px-3 text-center" title="Total directed paths terminating at this team">In Links</th>
-                                    <th class="py-2.5 px-3 text-right" title="Out Links minus In Links">Raw Pts</th>
+                                    <th class="py-2.5 px-3 text-center" title="Weighted sum of directed paths originating from this team (weight = &alpha;^(L-1))">Out Links</th>
+                                    <th class="py-2.5 px-3 text-center" title="Weighted sum of directed paths terminating at this team (weight = &alpha;^(L-1))">In Links</th>
+                                    <th class="py-2.5 px-3 text-right" title="Weighted Out Links minus Weighted In Links">Raw Pts</th>
                                     <th class="py-2.5 px-3 text-right font-bold text-brand-400">Rating</th>
                                 </tr>
                             </thead>
@@ -311,13 +328,14 @@
                     </ul>
                 </div>
                 <div class="border-t border-slate-800 pt-3">
-                    <h4 class="font-semibold text-sm text-amber-400 mb-1">3. Path-Based Rankings (Out Links minus In Links)</h4>
-                    <p class="text-slate-400 mb-2">Once transformed into a DAG, team strength is measured by counting all simple directed paths between teams:</p>
+                    <h4 class="font-semibold text-sm text-amber-400 mb-1">3. Path-Based Rankings (Geometric Decay Weighting)</h4>
+                    <p class="text-slate-400 mb-2">Once transformed into a DAG, team strength is measured by summing all directed paths between teams, weighted by geometric decay &alpha;<sup>L-1</sup> where L is the path length and &alpha; = (Teams / Games):</p>
                     <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 font-mono text-[11px] space-y-1 text-slate-300">
-                        <p><strong class="text-emerald-400">Out Links:</strong> Sum of all directed paths originating from the team to all other teams.</p>
-                        <p><strong class="text-rose-400">In Links:</strong> Sum of all directed paths originating from other teams ending at this team.</p>
+                        <p><strong class="text-indigo-400">Damping Factor (&alpha;):</strong> Math.min(Teams / Games, 0.99). Controls how fast indirect wins fade.</p>
+                        <p><strong class="text-emerald-400">Out Links:</strong> Sum of path weights (&alpha;<sup>L-1</sup>) originating from the team to all reachable teams.</p>
+                        <p><strong class="text-rose-400">In Links:</strong> Sum of path weights (&alpha;<sup>L-1</sup>) originating from other teams ending at this team.</p>
                         <p><strong class="text-brand-400">Raw Points:</strong> Out Links - In Links</p>
-                        <p><strong class="text-amber-300">Scaled Rating:</strong> Min-Max normalized on a 0–100 scale across the dataset.</p>
+                        <p><strong class="text-amber-300">Scaled Rating:</strong> Min-Max normalized on a 0&ndash;100 scale across the dataset.</p>
                     </div>
                 </div>
             </div>
@@ -393,6 +411,13 @@
         let selectedMethod = 'm2';
         let visNetworkInstance = null;
         let previousRanks = {};
+        let lastCalculatedRanks = {};
+
+        // Graph Visualizer Controls State
+        let graphLayoutMode = 'UD'; // 'UD', 'LR', or 'free'
+        let showBrokenEdges = true;
+        let selectedNodeId = null;
+        let currentGraphAnalysis = null;
 
         // Default Sample Datasets
         const PRESET_5CYCLE = [
@@ -466,6 +491,8 @@
                     return;
                 }
 
+                snapshotCurrentRanks();
+
                 games.push({
                     id: generateUniqueID(),
                     winner: w,
@@ -483,33 +510,53 @@
             // Loop breaking radio selectors
             document.querySelectorAll('input[name="loop-method"]').forEach(radio => {
                 radio.addEventListener('change', (e) => {
+                    snapshotCurrentRanks();
                     selectedMethod = e.target.value;
                     updateApp();
                 });
+            });
+
+            // Graph visualizer layout & display controls
+            document.getElementById('graph-layout-ud').addEventListener('click', () => setGraphLayout('UD'));
+            document.getElementById('graph-layout-lr').addEventListener('click', () => setGraphLayout('LR'));
+            document.getElementById('graph-layout-free').addEventListener('click', () => setGraphLayout('free'));
+            document.getElementById('graph-toggle-broken').addEventListener('click', toggleBrokenEdges);
+            document.getElementById('btn-center-graph').addEventListener('click', () => {
+                if (visNetworkInstance) visNetworkInstance.fit({ animation: { duration: 500 } });
             });
 
             // Preset Buttons
             document.getElementById('preset-5cycle').addEventListener('click', () => {
                 games = JSON.parse(JSON.stringify(PRESET_5CYCLE));
                 previousRanks = {};
+                selectedNodeId = null;
                 updateApp();
             });
 
             document.getElementById('preset-chaos').addEventListener('click', () => {
                 games = JSON.parse(JSON.stringify(PRESET_CHAOS));
                 previousRanks = {};
+                selectedNodeId = null;
                 updateApp();
             });
 
             document.getElementById('preset-clear').addEventListener('click', () => {
                 games = [];
                 previousRanks = {};
+                selectedNodeId = null;
                 updateApp();
             });
 
-            // Reset Graph Layout
+            // Reset Graph Layout (Preserves team rank changes)
             document.getElementById('btn-reset-layout').addEventListener('click', () => {
-                updateApp();
+                selectedNodeId = null;
+                if (currentGraphAnalysis) {
+                    renderGraphSVG(currentGraphAnalysis);
+                    renderRankingsTable(currentGraphAnalysis);
+                }
+                if (visNetworkInstance) {
+                    visNetworkInstance.fit({ animation: { duration: 500 } });
+                }
             });
 
             // CSV Export Handler
@@ -525,6 +572,64 @@
             guideModal.addEventListener('click', (e) => {
                 if (e.target === guideModal) guideModal.classList.add('hidden');
             });
+        }
+
+        function snapshotCurrentRanks() {
+            previousRanks = { ...lastCalculatedRanks };
+        }
+
+        // Global handler to select team in graph from ranking table row click
+        window.selectTeamInGraph = function(team) {
+            selectedNodeId = (selectedNodeId === team) ? null : team;
+            if (currentGraphAnalysis) {
+                renderGraphSVG(currentGraphAnalysis);
+                renderRankingsTable(currentGraphAnalysis);
+            }
+            if (selectedNodeId && visNetworkInstance) {
+                try {
+                    visNetworkInstance.focus(selectedNodeId, {
+                        scale: 1.1,
+                        animation: { duration: 400, easingFunction: 'easeInOutQuad' }
+                    });
+                } catch(e) {}
+            }
+        };
+
+        function setGraphLayout(mode) {
+            graphLayoutMode = mode;
+            const btnUd = document.getElementById('graph-layout-ud');
+            const btnLr = document.getElementById('graph-layout-lr');
+            const btnFree = document.getElementById('graph-layout-free');
+
+            [btnUd, btnLr, btnFree].forEach(btn => {
+                btn.className = "px-2.5 py-1 text-[11px] font-medium rounded transition text-slate-400 hover:text-white";
+            });
+
+            if (mode === 'UD') btnUd.className = "px-2.5 py-1 text-[11px] font-medium rounded transition bg-brand-600 text-white";
+            if (mode === 'LR') btnLr.className = "px-2.5 py-1 text-[11px] font-medium rounded transition bg-brand-600 text-white";
+            if (mode === 'free') btnFree.className = "px-2.5 py-1 text-[11px] font-medium rounded transition bg-brand-600 text-white";
+
+            if (currentGraphAnalysis) {
+                renderGraphSVG(currentGraphAnalysis);
+            }
+        }
+
+        function toggleBrokenEdges() {
+            showBrokenEdges = !showBrokenEdges;
+            const label = document.getElementById('toggle-broken-label');
+            const btn = document.getElementById('graph-toggle-broken');
+
+            if (showBrokenEdges) {
+                label.textContent = "Broken Arcs (On)";
+                btn.className = "px-2.5 py-1 text-[11px] font-medium bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-lg transition flex items-center gap-1.5";
+            } else {
+                label.textContent = "Broken Arcs (Off)";
+                btn.className = "px-2.5 py-1 text-[11px] font-medium bg-rose-950/60 hover:bg-rose-900/60 text-rose-300 border border-rose-800/60 rounded-lg transition flex items-center gap-1.5";
+            }
+
+            if (currentGraphAnalysis) {
+                renderGraphSVG(currentGraphAnalysis);
+            }
         }
 
         // CSV Import/Export Modal Logic
@@ -604,8 +709,10 @@
 
                 const importMode = document.querySelector('input[name="import-mode"]:checked').value;
                 if (importMode === 'replace') {
+                    previousRanks = {};
                     games = parsed.games;
                 } else {
+                    snapshotCurrentRanks();
                     games = games.concat(parsed.games);
                 }
 
@@ -692,10 +799,12 @@
             renderGameHistoryTable();
 
             const graphAnalysis = processBeatGraph(games, selectedMethod);
+            currentGraphAnalysis = graphAnalysis;
 
             renderGraphSVG(graphAnalysis);
             renderRankingsTable(graphAnalysis);
             renderCycleLog(graphAnalysis);
+            renderAlphaBadge(graphAnalysis);
         }
 
         function updateTeamsDatalist() {
@@ -729,6 +838,7 @@
         }
 
         window.deleteGame = function(id) {
+            snapshotCurrentRanks();
             games = games.filter(g => g.id !== id);
             updateApp();
         };
@@ -1245,6 +1355,10 @@
                 }
             });
 
+            // Calculate Dynamic Damping Factor Alpha = Teams / Games
+            let rawAlpha = rawGames.length > 0 ? (teams.length / rawGames.length) : 0.5;
+            const alpha = Math.min(rawAlpha, 0.99);
+
             const inDegree = {};
             teams.forEach(t => inDegree[t] = 0);
 
@@ -1279,32 +1393,63 @@
             const teamToIndex = {};
             teams.forEach((t, i) => teamToIndex[t] = i);
 
-            const outDp = Array.from({ length: N }, () => new Float64Array(N));
+            // pathCounts[u][v][len] stores the number of paths from node u to node v of length len
+            const pathCounts = Array.from({ length: N }, () =>
+                Array.from({ length: N }, () => new Float64Array(N + 1))
+            );
 
+            // Base case: direct edges of length 1
+            activeEdges.forEach(e => {
+                const u = teamToIndex[e.winner];
+                const v = teamToIndex[e.loser];
+                if (u !== undefined && v !== undefined) {
+                    pathCounts[u][v][1] += 1;
+                }
+            });
+
+            // DP in reverse topological order to count paths of each length
             for (let i = topoOrder.length - 1; i >= 0; i--) {
                 const uStr = topoOrder[i];
                 const u = teamToIndex[uStr];
 
                 for (const vStr of adjOut[uStr]) {
                     const v = teamToIndex[vStr];
-                    outDp[u][v] += 1;
                     for (let k = 0; k < N; k++) {
-                        outDp[u][k] += outDp[v][k];
+                        for (let len = 1; len < N; len++) {
+                            if (pathCounts[v][k][len] > 0) {
+                                pathCounts[u][k][len + 1] += pathCounts[v][k][len];
+                            }
+                        }
                     }
                 }
             }
 
+            // Precalculate power powers of alpha for geometric decay: alpha^(L - 1)
+            const alphaPowers = new Float64Array(N + 1);
+            for (let len = 1; len <= N; len++) {
+                alphaPowers[len] = Math.pow(alpha, len - 1);
+            }
+
+            // Calculate weighted Out Links and In Links with geometric weight = alpha^(len - 1)
             teams.forEach((uStr, u) => {
                 let totalOut = 0;
                 let totalIn = 0;
                 for (let v = 0; v < N; v++) {
                     if (u !== v) {
-                        totalOut += outDp[u][v];
-                        totalIn += outDp[v][u];
+                        for (let len = 1; len <= N; len++) {
+                            const countOut = pathCounts[u][v][len];
+                            if (countOut > 0) {
+                                totalOut += countOut * alphaPowers[len];
+                            }
+                            const countIn = pathCounts[v][u][len];
+                            if (countIn > 0) {
+                                totalIn += countIn * alphaPowers[len];
+                            }
+                        }
                     }
                 }
-                stats[uStr].outLinks = Math.round(totalOut);
-                stats[uStr].inLinks = Math.round(totalIn);
+                stats[uStr].outLinks = totalOut;
+                stats[uStr].inLinks = totalIn;
             });
 
             let minRaw = Infinity;
@@ -1326,7 +1471,37 @@
                 }
             });
 
+            stats._alphaInfo = {
+                rawAlpha,
+                alpha,
+                teamsCount: teams.length,
+                gamesCount: rawGames.length
+            };
+
             return stats;
+        }
+
+        // Render Damping Factor Alpha Badge
+        function renderAlphaBadge(graphAnalysis) {
+            const container = document.getElementById('alpha-badge-container');
+            if (!container) return;
+
+            const alphaInfo = graphAnalysis.stats._alphaInfo;
+            if (!alphaInfo) {
+                container.innerHTML = '';
+                return;
+            }
+
+            const { alpha, teamsCount, gamesCount } = alphaInfo;
+            const ratioStr = gamesCount > 0 ? `${teamsCount}/${gamesCount}` : 'N/A';
+
+            container.innerHTML = `
+                <div class="px-2.5 py-1 bg-slate-950 border border-slate-800 rounded-lg text-xs flex items-center gap-2" title="Damping Factor alpha = Teams / Games (clamped to 0.99 max)">
+                    <span class="text-slate-400 font-medium text-[11px]">Damping Factor (&alpha;):</span>
+                    <span class="text-indigo-400 font-mono font-bold">${alpha.toFixed(3)}</span>
+                    <span class="text-slate-500 font-mono text-[10px]">(${ratioStr})</span>
+                </div>
+            `;
         }
 
         // ==========================================
@@ -1362,22 +1537,25 @@
             if (teams.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-500">No team data to display.</td></tr>`;
                 previousRanks = {};
+                lastCalculatedRanks = {};
                 return;
             }
 
             const sortedTeams = [...teams].sort((a, b) => {
-                if (stats[b].rawScore !== stats[a].rawScore) {
+                if (Math.abs(stats[b].rawScore - stats[a].rawScore) > 1e-6) {
                     return stats[b].rawScore - stats[a].rawScore;
                 }
                 return stats[b].outLinks - stats[a].outLinks;
             });
 
             const currentRanks = {};
+            sortedTeams.forEach((team, idx) => { currentRanks[team] = idx + 1; });
+            lastCalculatedRanks = currentRanks;
 
             tbody.innerHTML = sortedTeams.map((team, idx) => {
                 const s = stats[team];
                 const rank = idx + 1;
-                currentRanks[team] = rank;
+                const isSelected = (team === selectedNodeId);
 
                 let rankChangeHtml = `<span class="text-slate-500 font-mono">-</span>`;
                 if (previousRanks[team] !== undefined) {
@@ -1396,99 +1574,224 @@
                 else if (rank === 2) rankBadge = `<span class="bg-slate-300/20 text-slate-200 border border-slate-400/40 px-2 py-0.5 rounded font-bold">#2</span>`;
                 else if (rank === 3) rankBadge = `<span class="bg-amber-700/20 text-amber-500 border border-amber-700/40 px-2 py-0.5 rounded font-bold">#3</span>`;
 
-                const rawStr = s.rawScore > 0 ? `+${s.rawScore}` : `${s.rawScore}`;
-                const rawClass = s.rawScore > 0 ? 'text-emerald-400' : (s.rawScore < 0 ? 'text-rose-400' : 'text-slate-400');
+                const outStr = s.outLinks.toFixed(2);
+                const inStr = s.inLinks.toFixed(2);
+                const rawVal = s.rawScore;
+                const rawStr = rawVal > 0 ? `+${rawVal.toFixed(2)}` : `${rawVal.toFixed(2)}`;
+                const rawClass = rawVal > 0.001 ? 'text-emerald-400' : (rawVal < -0.001 ? 'text-rose-400' : 'text-slate-400');
+
+                const rowBgClass = isSelected 
+                    ? 'bg-brand-950/80 border-l-4 border-l-brand-400 font-semibold shadow-inner' 
+                    : 'hover:bg-slate-900/80 transition';
 
                 return `
-                    <tr class="hover:bg-slate-900/80 transition">
+                    <tr onclick="selectTeamInGraph('${escapeHtml(team)}')" class="cursor-pointer ${rowBgClass}" title="Click to select ${escapeHtml(team)} in graph">
                         <td class="py-3 px-3">${rankBadge}</td>
-                        <td class="py-3 px-3 font-semibold text-slate-100 font-sans">${escapeHtml(team)}</td>
+                        <td class="py-3 px-3 font-semibold text-slate-100 font-sans flex items-center gap-1.5">
+                            ${isSelected ? '<i class="fa-solid fa-crosshairs text-brand-400 text-xs"></i>' : ''}
+                            <span>${escapeHtml(team)}</span>
+                        </td>
                         <td class="py-3 px-3 text-center text-slate-300">${s.wins}-${s.losses}</td>
                         <td class="py-3 px-3 text-center">${rankChangeHtml}</td>
-                        <td class="py-3 px-3 text-center text-emerald-400 font-medium">${s.outLinks}</td>
-                        <td class="py-3 px-3 text-center text-rose-400 font-medium">${s.inLinks}</td>
+                        <td class="py-3 px-3 text-center text-emerald-400 font-medium">${outStr}</td>
+                        <td class="py-3 px-3 text-center text-rose-400 font-medium">${inStr}</td>
                         <td class="py-3 px-3 text-right font-semibold ${rawClass}">${rawStr}</td>
                         <td class="py-3 px-3 text-right font-bold text-brand-400">${s.scaledRating.toFixed(1)}</td>
                     </tr>
                 `;
             }).join('');
-
-            previousRanks = currentRanks;
         }
 
         function renderGraphSVG(graphAnalysis) {
             const container = document.getElementById('graph-container');
             if (!container || !window.vis) return;
-            
+
+            // Sort teams by rank to assign numerical rank badges
+            const sortedTeams = [...graphAnalysis.teams].sort((a, b) => {
+                const sA = graphAnalysis.stats[a];
+                const sB = graphAnalysis.stats[b];
+                if (Math.abs(sB.rawScore - sA.rawScore) > 1e-6) {
+                    return sB.rawScore - sA.rawScore;
+                }
+                return sB.outLinks - sA.outLinks;
+            });
+
+            const rankMap = {};
+            sortedTeams.forEach((t, i) => rankMap[t] = i + 1);
+
+            // Filter edges based on showBrokenEdges toggle
+            const visibleEdges = graphAnalysis.edges.filter(e => showBrokenEdges || e.active);
+
+            // Calculate ancestor & descendant sets if a node is currently clicked/selected
+            let upstreamAncestors = new Set();
+            let downstreamDescendants = new Set();
+            let connectedEdges = new Set();
+
+            if (selectedNodeId) {
+                // Find all teams that beat selectedNodeId directly or indirectly (Upstream)
+                const inAdj = {};
+                graphAnalysis.teams.forEach(t => inAdj[t] = []);
+                graphAnalysis.activeEdges.forEach(e => inAdj[e.loser].push(e.winner));
+
+                const qUp = [selectedNodeId];
+                while (qUp.length > 0) {
+                    const curr = qUp.shift();
+                    for (const parent of (inAdj[curr] || [])) {
+                        if (!upstreamAncestors.has(parent)) {
+                            upstreamAncestors.add(parent);
+                            qUp.push(parent);
+                        }
+                    }
+                }
+
+                // Find all teams selectedNodeId beat directly or indirectly (Downstream)
+                const outAdj = {};
+                graphAnalysis.teams.forEach(t => outAdj[t] = []);
+                graphAnalysis.activeEdges.forEach(e => outAdj[e.winner].push(e.loser));
+
+                const qDown = [selectedNodeId];
+                while (qDown.length > 0) {
+                    const curr = qDown.shift();
+                    for (const child of (outAdj[curr] || [])) {
+                        if (!downstreamDescendants.has(child)) {
+                            downstreamDescendants.add(child);
+                            qDown.push(child);
+                        }
+                    }
+                }
+
+                // Collect connected edges for highlighting
+                graphAnalysis.edges.forEach(e => {
+                    const isUp = (upstreamAncestors.has(e.winner) || e.winner === selectedNodeId) && (upstreamAncestors.has(e.loser) || e.loser === selectedNodeId);
+                    const isDown = (downstreamDescendants.has(e.winner) || e.winner === selectedNodeId) && (downstreamDescendants.has(e.loser) || e.loser === selectedNodeId);
+                    if (isUp || isDown) connectedEdges.add(e.id);
+                });
+            }
+
             const nodes = graphAnalysis.teams.map(team => {
                 const stats = graphAnalysis.stats[team];
                 const tierLevel = graphAnalysis.tiers[team] || 0;
+                const rank = rankMap[team] || 99;
                 const rating = stats ? stats.scaledRating : 50;
 
-                let nodeColor = '#3b82f6';
-                if (rating >= 80) nodeColor = '#10b981';
-                else if (rating <= 30) nodeColor = '#64748b';
+                let borderCol = '#3b82f6';
+                let bgCol = '#0f172a';
+                
+                if (rank === 1) {
+                    borderCol = '#f59e0b';
+                    bgCol = '#1e1b4b';
+                } else if (rating >= 70) {
+                    borderCol = '#10b981';
+                } else if (rating <= 30) {
+                    borderCol = '#64748b';
+                }
+
+                let opacity = 1.0;
+                if (selectedNodeId) {
+                    if (team === selectedNodeId) {
+                        borderCol = '#fbbf24';
+                        bgCol = '#1e293b';
+                    } else if (upstreamAncestors.has(team)) {
+                        borderCol = '#f97316'; // Orange for upstream victors
+                    } else if (downstreamDescendants.has(team)) {
+                        borderCol = '#10b981'; // Green for downstream defeated
+                    } else {
+                        opacity = 0.2; // Dim non-connected nodes
+                    }
+                }
 
                 return {
                     id: team,
-                    label: `${team}\n(${stats ? stats.wins : 0}-${stats ? stats.losses : 0})`,
+                    label: `#${rank} ${team}\n(${stats ? stats.wins : 0}-${stats ? stats.losses : 0})`,
                     level: tierLevel,
                     color: {
-                        background: '#0f172a',
-                        border: nodeColor,
+                        background: bgCol,
+                        border: borderCol,
                         highlight: { background: '#1e293b', border: '#f59e0b' }
                     },
-                    font: { color: '#f8fafc', size: 12, face: 'Inter' },
-                    borderWidth: 2,
+                    font: { color: opacity < 1 ? '#64748b' : '#f8fafc', size: 12, face: 'Inter', multi: true },
+                    borderWidth: team === selectedNodeId ? 3 : 2,
                     shape: 'box',
-                    margin: 10
+                    margin: 10,
+                    opacity: opacity
                 };
             });
 
-            const edges = graphAnalysis.edges.map(edge => ({
-                id: edge.id,
-                from: edge.winner,
-                to: edge.loser,
-                arrows: 'to',
-                color: edge.active ? { color: '#3b82f6', opacity: 0.6 } : { color: '#ef4444', opacity: 0.3 },
-                dashes: !edge.active,
-                width: edge.active ? 2 : 1,
-                title: `${edge.winner} → ${edge.loser} (+${edge.mov} MOV)${edge.active ? '' : ' [Broken]'}`
-            }));
+            const edges = visibleEdges.map(edge => {
+                const movWidth = edge.active ? Math.max(1.5, Math.min(6, 1 + edge.mov / 3)) : 1;
+                let edgeColor = edge.active ? '#3b82f6' : '#ef4444';
+                let opacity = edge.active ? 0.6 : 0.35;
+
+                if (selectedNodeId) {
+                    if (connectedEdges.has(edge.id)) {
+                        opacity = 0.95;
+                        edgeColor = upstreamAncestors.has(edge.loser) || edge.loser === selectedNodeId ? '#f97316' : '#10b981';
+                    } else {
+                        opacity = 0.1;
+                    }
+                }
+
+                return {
+                    id: edge.id,
+                    from: edge.winner,
+                    to: edge.loser,
+                    arrows: { to: { enabled: true, scaleFactor: 0.8 } },
+                    color: { color: edgeColor, opacity: opacity },
+                    dashes: !edge.active ? [4, 4] : false,
+                    width: movWidth,
+                    smooth: { type: 'cubicBezier', forceDirection: graphLayoutMode === 'LR' ? 'horizontal' : 'vertical', roundness: 0.4 },
+                    title: `Match: ${edge.winner} vs ${edge.loser}\nWinner: ${edge.winner} (+${edge.mov} MOV)\nStatus: ${edge.active ? 'Active DAG Edge' : edge.reason}`
+                };
+            });
 
             const data = { nodes: new vis.DataSet(nodes), edges: new vis.DataSet(edges) };
+
+            const isHierarchical = (graphLayoutMode === 'UD' || graphLayoutMode === 'LR');
 
             const options = {
                 layout: {
                     hierarchical: {
-                        enabled: true,
-                        direction: 'UD',
+                        enabled: isHierarchical,
+                        direction: graphLayoutMode === 'LR' ? 'LR' : 'UD',
                         sortMethod: 'directed',
-                        nodeSpacing: 150,
-                        levelSeparation: 100
+                        nodeSpacing: graphLayoutMode === 'LR' ? 100 : 150,
+                        levelSeparation: graphLayoutMode === 'LR' ? 180 : 100
                     }
                 },
                 physics: {
-                    hierarchicalRepulsion: {
-                        centralGravity: 0.0,
-                        springLength: 100,
-                        springConstant: 0.01,
-                        nodeDistance: 120,
-                        damping: 0.09
+                    enabled: isHierarchical,
+                    barnesHut: {
+                        gravitationalConstant: -2000,
+                        centralGravity: 0.3,
+                        springLength: 95,
+                        springConstant: 0.04
                     }
                 },
                 interaction: {
                     dragNodes: true,
                     zoomView: true,
                     hover: true,
-                    hideEdgesOnDrag: true
+                    hideEdgesOnDrag: false
                 }
             };
 
             if (visNetworkInstance) {
                 visNetworkInstance.destroy();
             }
+
             visNetworkInstance = new vis.Network(container, data, options);
+
+            // Attach interactive click handlers for node path focus & sync table highlight
+            visNetworkInstance.on('click', (params) => {
+                if (params.nodes.length > 0) {
+                    const clickedId = params.nodes[0];
+                    selectedNodeId = (selectedNodeId === clickedId) ? null : clickedId;
+                } else {
+                    selectedNodeId = null;
+                }
+                renderGraphSVG(graphAnalysis);
+                renderRankingsTable(graphAnalysis);
+            });
         }
 
         function escapeHtml(str) {
