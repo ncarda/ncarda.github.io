@@ -3,121 +3,47 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dynamic Amortization Calculator</title>
-    <link rel="icon" type="image/x-icon" href="/icons8-loan-48.png">
+    <title>Loan Amortization Calculator — hughbert.org</title>
+    <link rel="icon" type="image/png" href="icons8-loan-48.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="style.css">
-<style>
-        .card { margin-bottom: 2rem; }
-        h1 { margin-top: 0; }
-
-        .grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 1.5rem;
-            margin-bottom: 1.5rem;
-        }
-        
-        /* Summary Dashboard Styles */
-        .summary-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-            gap: 1rem;
-            margin-bottom: 2rem;
-        }
-        .stat-box {
-            background: #f8fafc;
-            padding: 1rem;
-            border-radius: 8px;
-            border: 1px solid var(--border);
-            text-align: center;
+    <style>
+        .section-stack {
             display: flex;
             flex-direction: column;
-            justify-content: center;
-        }
-        .stat-box.highlight {
-            background: #ecfdf5;
-            border-color: #a7f3d0;
-        }
-        .stat-box.highlight .stat-label {
-            color: #065f46;
-        }
-        .stat-box.highlight .stat-value {
-            color: #047857;
-        }
-        .stat-label {
-            font-size: 0.75rem;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            color: #64748b;
-            margin-bottom: 0.5rem;
-            font-weight: 600;
-        }
-        .stat-value {
-            font-size: 1.25rem;
-            font-weight: 700;
+            gap: 1.5rem;
         }
 
-        .input-group { display: flex; flex-direction: column; gap: 0.5rem; }
-        label { font-weight: 600; font-size: 0.875rem; }
-        input {
-            padding: 0.75rem;
-            border: 1px solid var(--border);
-            border-radius: 4px;
-            font-size: 1rem;
-        }
-        input:focus { outline: 2px solid var(--primary); }
-        .hint { font-size: 0.75rem; color: #64748b; margin-bottom: 1.5rem; display: block; }
-        button.primary-btn {
-            background: var(--primary);
-            color: white;
-            border: none;
-            padding: 0.75rem 1.5rem;
-            border-radius: 4px;
-            font-size: 1rem;
-            font-weight: 600;
-            cursor: pointer;
-            width: 100%;
-        }
-        button.primary-btn:hover { background: #1d4ed8; }
-        
-        .flex-between {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 1rem;
-        }
-        button.export-btn {
-            background: #10b981;
-            color: white;
-            border: none;
-            padding: 0.5rem 1rem;
-            border-radius: 4px;
-            font-size: 0.875rem;
-            font-weight: 600;
-            cursor: pointer;
+        .toolbar-actions {
             display: flex;
             align-items: center;
             gap: 0.5rem;
+            flex-wrap: wrap;
         }
-        button.export-btn:hover { background: #059669; }
 
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 1rem;
+        .loan-table th:first-child,
+        .loan-table td:first-child {
+            text-align: center;
+            color: var(--text-muted);
         }
-        th, td {
-            padding: 0.75rem;
-            text-align: right;
-            border-bottom: 1px solid var(--border);
+
+        .loan-table th:nth-child(2),
+        .loan-table td:nth-child(2) {
+            text-align: left;
         }
-        th {
-            background: #f1f5f9;
-            font-weight: 600;
+
+        .loan-table td {
+            font-family: var(--font-mono);
+            font-size: 0.82rem;
         }
-        td:first-child, th:first-child { text-align: center; }
-        td:nth-child(2), th:nth-child(2) { text-align: left; }
-        
+
+        .loan-table td:nth-child(2) {
+            font-family: var(--font-sans);
+            color: var(--text-secondary);
+        }
+
         .payment-cell {
             display: flex;
             align-items: center;
@@ -125,137 +51,197 @@
             gap: 0.5rem;
             white-space: nowrap;
         }
+
         .payment-input {
-            width: 100px;
+            width: 108px;
             text-align: right;
-            padding: 0.4rem;
-            border: 1px solid #cbd5e1;
-            border-radius: 4px;
-            background-color: #fffbeb;
+            padding: 0.38rem 0.55rem;
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            border-radius: 6px;
+            background-color: rgba(245, 158, 11, 0.08);
+            color: #fde68a;
+            font-family: var(--font-mono);
+            font-size: 0.82rem;
             font-weight: 600;
+            transition: border-color 0.18s ease, background-color 0.18s ease;
         }
-        .payment-input:focus { background-color: #fff; }
+
+        .payment-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            background-color: var(--bg);
+            color: var(--text);
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
+        }
+
         .copy-btn {
-            background: #e2e8f0;
-            color: #0f172a;
-            border: none;
-            padding: 0.4rem 0.6rem;
-            border-radius: 4px;
-            font-size: 0.75rem;
-            cursor: pointer;
+            background: var(--surface-muted);
+            color: var(--text-secondary);
+            border: 1px solid var(--border-strong);
+            padding: 0.36rem 0.6rem;
+            border-radius: 6px;
+            font-size: 0.72rem;
             font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
         }
-        .copy-btn:hover { background: #cbd5e1; }
+
+        .copy-btn:hover {
+            background: #273549;
+            color: var(--text);
+            border-color: var(--primary);
+        }
+
+        .schedule-scroll {
+            max-height: 540px;
+            overflow-y: auto;
+        }
     </style>
 </head>
 <body>
+    <div id="toastContainer" class="toast-container"></div>
 
-<div class="container">
-    <div class="card">
-        <div class="flex-between" style="margin-bottom: 0;">
-            <h1>Loan Amortization Setup</h1>
-           
-            <!-- Added Import JSON Button -->
-            <div>
-                <button type="button" class="export-btn" style="background: #64748b;" onclick="document.getElementById('importFile').click()">
-                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
-                    Import JSON
-                </button>
-                <input type="file" id="importFile" accept=".json" style="display: none;" onchange="importFromJSON(event)">
-            </div>
+    <header class="site-header">
+        <div class="site-header-inner">
+            <a href="index.html" class="site-brand">
+                <span class="site-brand-mark">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5h7M17.5 14v7"/></svg>
+                </span>
+                <span class="site-brand-text">
+                    <span class="site-brand-name">hughbert.org</span>
+                    <span class="site-brand-sub">Browser Utilities</span>
+                </span>
+            </a>
+            <nav class="site-nav" aria-label="Primary">
+                <a href="index.html" class="nav-link">Directory</a>
+                <a href="loan.html" class="nav-link active">Loan</a>
+                <a href="auto.html" class="nav-link">Car Loan</a>
+                <a href="wordle/wordle.html" class="nav-link">Wordle</a>
+                <a href="diff-merge.html" class="nav-link">Diff &amp; Merge</a>
+                <a href="DAG_dashboard.html" class="nav-link">DAG Ranking</a>
+            </nav>
         </div>
-        <div><a href="index.html" class="back-link">&larr; Back to Directory</a></div>
-        <span class="hint">Fill in the Start Date and exactly 3 of the remaining 4 fields. Leave the field you want to calculate blank.</span>
-        
-        <form id="loanForm">
-            <div class="grid">
-                <div class="input-group">
-                    <label>Start Date (Required)</label>
-                    <input type="date" id="startDate" required>
-                </div>
-                <div class="input-group">
-                    <label>Loan Principal ($)</label>
-                    <input type="number" id="amount" step="0.01" placeholder="e.g. 25000">
-                </div>
-                <div class="input-group">
-                    <label>Interest Rate (% Annual)</label>
-                    <input type="number" id="rate" step="0.001" placeholder="e.g. 5.5">
-                </div>
-                <div class="input-group">
-                    <label>Months (Term)</label>
-                    <input type="number" id="months" step="1" placeholder="e.g. 60">
-                </div>
-                <div class="input-group">
-                    <label>Monthly Payment ($)</label>
-                    <input type="number" id="payment" step="0.01" placeholder="e.g. 477.53">
-                </div>
-            </div>
-            <button type="submit" class="primary-btn">Calculate & Generate Schedule</button>
-        </form>
-    </div>
+    </header>
 
-    <div class="card" id="scheduleCard" style="display: none;">
-        <h2>Schedule & Savings Dashboard</h2>
-        
-        <div class="summary-grid">
-            <div class="stat-box">
-                <div class="stat-label">Loan Principal</div>
-                <div class="stat-value" id="dispPrincipal">$0.00</div>
+    <main class="page-main">
+        <div class="container section-stack">
+            <div class="page-intro">
+                <h1 class="page-title">Loan Amortization Calculator</h1>
+                <p class="page-subtitle">Fill in the start date and any 3 of the remaining 4 loan fields—leave the unknown variable blank to solve for it and model extra monthly payments.</p>
             </div>
-            <div class="stat-box">
-                <div class="stat-label">Original Total Interest</div>
-                <div class="stat-value" id="dispTotalInterest">$0.00</div>
-            </div>
-            <div class="stat-box">
-                <div class="stat-label">Total Financing Cost</div>
-                <div class="stat-value" id="dispTotalCost">$0.00</div>
-            </div>
-            <div class="stat-box highlight">
-                <div class="stat-label">Interest Saved</div>
-                <div class="stat-value" id="dispInterestSaved">$0.00</div>
-            </div>
-            <div class="stat-box highlight">
-                <div class="stat-label">Months Saved</div>
-                <div class="stat-value" id="dispMonthsSaved">0</div>
-            </div>
-        </div>
 
-        <div class="flex-between">
-            <span class="hint" style="margin-bottom: 0;">Edit "Payment Made" to see dynamic savings. Click "Copy Down" to apply a payment amount to all remaining months.</span>
-            
-            <div style="display: flex; gap: 0.5rem;">
-                <!-- Added Export JSON Button -->
-                <button onclick="exportToJSON()" class="export-btn" style="background: #3b82f6;">
-                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                    Export JSON
-                </button>
-                <button onclick="exportToCSV()" class="export-btn">
-                    <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                    Export CSV
-                </button>
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-header-title">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="16" y2="10"/><line x1="8" y1="14" x2="12" y2="14"/></svg>
+                        Loan Parameters
+                    </h2>
+                    <div class="toolbar-actions">
+                        <button type="button" class="btn btn-secondary btn-sm" onclick="document.getElementById('importFile').click()">
+                            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                            Import JSON
+                        </button>
+                        <input type="file" id="importFile" accept=".json" style="display: none;" onchange="importFromJSON(event)">
+                    </div>
+                </div>
+
+                <form id="loanForm">
+                    <div class="form-grid" style="margin-bottom: 1.25rem;">
+                        <div class="input-group">
+                            <label class="form-label" for="startDate">Start Date (Required)</label>
+                            <input class="form-input mono" type="date" id="startDate" required>
+                        </div>
+                        <div class="input-group">
+                            <label class="form-label" for="amount">Loan Principal ($)</label>
+                            <input class="form-input mono" type="number" id="amount" step="0.01" placeholder="e.g. 25000">
+                        </div>
+                        <div class="input-group">
+                            <label class="form-label" for="rate">Interest Rate (% Annual)</label>
+                            <input class="form-input mono" type="number" id="rate" step="0.001" placeholder="e.g. 5.5">
+                        </div>
+                        <div class="input-group">
+                            <label class="form-label" for="months">Months (Term)</label>
+                            <input class="form-input mono" type="number" id="months" step="1" placeholder="e.g. 60">
+                        </div>
+                        <div class="input-group">
+                            <label class="form-label" for="payment">Monthly Payment ($)</label>
+                            <input class="form-input mono" type="number" id="payment" step="0.01" placeholder="e.g. 477.53">
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block">Calculate &amp; Generate Schedule</button>
+                </form>
+            </div>
+
+            <div class="card" id="scheduleCard" style="display: none;">
+                <div class="card-header">
+                    <div>
+                        <h2 class="card-header-title">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+                            Schedule &amp; Savings Dashboard
+                        </h2>
+                        <p class="hint" style="margin-top: 0.25rem;">Edit any "Payment Made" cell to model extra principal, or click "Copy Down" to apply through payoff.</p>
+                    </div>
+                    <div class="toolbar-actions">
+                        <button type="button" onclick="exportToJSON()" class="btn btn-info btn-sm">
+                            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                            Export JSON
+                        </button>
+                        <button type="button" onclick="exportToCSV()" class="btn btn-success btn-sm">
+                            <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                            Export CSV
+                        </button>
+                    </div>
+                </div>
+
+                <div class="kpi-grid" style="margin-bottom: 1.5rem;">
+                    <div class="kpi-box">
+                        <div class="kpi-label">Loan Principal</div>
+                        <div class="kpi-value" id="dispPrincipal">$0.00</div>
+                    </div>
+                    <div class="kpi-box">
+                        <div class="kpi-label">Original Total Interest</div>
+                        <div class="kpi-value" id="dispTotalInterest">$0.00</div>
+                    </div>
+                    <div class="kpi-box">
+                        <div class="kpi-label">Total Financing Cost</div>
+                        <div class="kpi-value" id="dispTotalCost">$0.00</div>
+                    </div>
+                    <div class="kpi-box highlight" id="interestSavedBox">
+                        <div class="kpi-label">Interest Saved</div>
+                        <div class="kpi-value" id="dispInterestSaved">$0.00</div>
+                    </div>
+                    <div class="kpi-box highlight" id="monthsSavedBox">
+                        <div class="kpi-label">Months Saved</div>
+                        <div class="kpi-value" id="dispMonthsSaved">0</div>
+                    </div>
+                </div>
+
+                <div class="table-wrap schedule-scroll">
+                    <table class="data-table loan-table">
+                        <thead>
+                            <tr>
+                                <th>Month</th>
+                                <th>Date</th>
+                                <th>Payment Due</th>
+                                <th>Payment Made</th>
+                                <th>Interest</th>
+                                <th>Principal</th>
+                                <th>Balance</th>
+                            </tr>
+                        </thead>
+                        <tbody id="scheduleBody"></tbody>
+                    </table>
+                </div>
             </div>
         </div>
-        
-        <div style="overflow-x: auto;">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Month</th>
-                        <th>Date</th>
-                        <th>Payment Due</th>
-                        <th>Payment Made</th>
-                        <th>Interest</th>
-                        <th>Principal</th>
-                        <th>Balance</th>
-                    </tr>
-                </thead>
-                <tbody id="scheduleBody">
-                    <!-- Rows generated via JS -->
-                </tbody>
-            </table>
+    </main>
+
+    <footer class="site-footer">
+        <div class="site-footer-inner">
+            <span>hughbert.org &mdash; Loan Amortization Calculator</span>
+            <span>All calculations run locally in your browser &bull; <a href="index.html">Back to Directory</a></span>
         </div>
-    </div>
-</div>
+    </footer>
 
 <script>
     let scheduleData = [];
@@ -263,7 +249,28 @@
     let basePrincipal = 0;
     let baseTotalInterest = 0;
     let baseTotalMonths = 0;
-    let userPayments = {}; 
+    let userPayments = {};
+
+    function showToast(message, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        toast.className = `toast ${type === 'error' ? 'toast-error' : type === 'success' ? 'toast-success' : ''}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(() => toast.remove(), 3500);
+    }
+
+    // Default start date to today for convenience
+    (function initStartDate() {
+        const input = document.getElementById('startDate');
+        if (input && !input.value) {
+            const now = new Date();
+            const yyyy = now.getFullYear();
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            const dd = String(now.getDate()).padStart(2, '0');
+            input.value = `${yyyy}-${mm}-${dd}`;
+        }
+    })();
 
     const formatCurrency = (num) => {
         return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(num);
@@ -271,8 +278,7 @@
 
     document.getElementById('loanForm').addEventListener('submit', function(e) {
         e.preventDefault();
-        
-        const startDateInput = document.getElementById('startDate').value;
+
         let amount = parseFloat(document.getElementById('amount').value);
         let rate = parseFloat(document.getElementById('rate').value);
         let months = parseFloat(document.getElementById('months').value);
@@ -282,26 +288,32 @@
         const emptyCount = inputs.filter(val => isNaN(val)).length;
 
         if (emptyCount !== 1) {
-            alert("Please leave exactly ONE field blank (excluding Start Date) so it can be calculated.");
+            showToast("Please leave exactly ONE field blank (excluding Start Date) so it can be calculated.", "error");
             return;
         }
 
         if (isNaN(payment)) {
             let r = (rate / 100) / 12;
-            payment = amount * (r * Math.pow(1 + r, months)) / (Math.pow(1 + r, months) - 1);
+            payment = r === 0
+                ? amount / months
+                : amount * (r * Math.pow(1 + r, months)) / (Math.pow(1 + r, months) - 1);
             document.getElementById('payment').value = payment.toFixed(2);
         } else if (isNaN(amount)) {
             let r = (rate / 100) / 12;
-            amount = payment * ((Math.pow(1 + r, months) - 1) / (r * Math.pow(1 + r, months)));
+            amount = r === 0
+                ? payment * months
+                : payment * ((Math.pow(1 + r, months) - 1) / (r * Math.pow(1 + r, months)));
             document.getElementById('amount').value = amount.toFixed(2);
         } else if (isNaN(months)) {
             let r = (rate / 100) / 12;
-            months = -Math.log(1 - (r * amount) / payment) / Math.log(1 + r);
+            months = r === 0
+                ? amount / payment
+                : -Math.log(1 - (r * amount) / payment) / Math.log(1 + r);
             months = Math.ceil(months);
             document.getElementById('months').value = months;
         } else if (isNaN(rate)) {
             let low = 0, high = 1, mid;
-            for(let i = 0; i < 100; i++) {
+            for (let i = 0; i < 100; i++) {
                 mid = (low + high) / 2;
                 let testPmt = amount * (mid * Math.pow(1 + mid, months)) / (Math.pow(1 + mid, months) - 1);
                 if (testPmt > payment) high = mid;
@@ -313,71 +325,70 @@
 
         basePaymentDue = payment;
         basePrincipal = amount;
-        userPayments = {}; 
-        
-        recalculateSchedule(true); 
+        userPayments = {};
+
+        recalculateSchedule(true);
         document.getElementById('scheduleCard').style.display = 'block';
     });
 
     function recalculateSchedule(isBaseline = false) {
         const monthlyRate = (parseFloat(document.getElementById('rate').value) / 100) / 12;
         const startDateStr = document.getElementById('startDate').value;
-        
+
         scheduleData = [];
         let balance = basePrincipal;
-        
+
         let parts = startDateStr.split('-');
-        let year = parseInt(parts[0]);
-        let month = parseInt(parts[1]) - 1; 
-        let day = parseInt(parts[2]);
+        let year = parseInt(parts[0], 10);
+        let month = parseInt(parts[1], 10) - 1;
+        let day = parseInt(parts[2], 10);
         let currentDate = new Date(year, month, day);
-        
+
         let monthNum = 1;
-        
+
         while (balance > 0.005) {
             let interest = balance * monthlyRate;
             let payoffAmount = balance + interest;
-            
+
             let paymentDue = basePaymentDue;
             if (payoffAmount < basePaymentDue) {
                 paymentDue = payoffAmount;
             }
-            
+
             let requestedPayment = userPayments[monthNum] !== undefined ? userPayments[monthNum] : basePaymentDue;
-            
+
             let paymentMade = requestedPayment;
             if (paymentMade > payoffAmount) {
                 paymentMade = payoffAmount;
             }
-            
+
             let principal = paymentMade - interest;
             balance -= principal;
-            
+
             scheduleData.push({
                 month: monthNum,
-                date: new Date(currentDate), 
+                date: new Date(currentDate),
                 paymentDue: paymentDue,
                 paymentMade: paymentMade,
                 interest: interest,
                 principal: principal,
                 balance: balance
             });
-            
+
             monthNum++;
-            
             currentDate.setMonth(currentDate.getMonth() + 1);
-            
+
             if (monthNum > 1200) {
-                if (isBaseline) alert("Loan cannot be paid off with these terms.");
+                if (isBaseline) showToast("Loan cannot be paid off with these terms.", "error");
                 break;
             }
         }
-        
+
         if (isBaseline) {
             baseTotalInterest = scheduleData.reduce((sum, row) => sum + row.interest, 0);
             baseTotalMonths = scheduleData.length;
         }
-        
+
         renderTable();
     }
 
@@ -394,13 +405,8 @@
     }
 
     function copyPaymentDown(monthNum) {
-        let valToCopy;
-        if (userPayments[monthNum] !== undefined) {
-            valToCopy = userPayments[monthNum];
-        } else {
-            valToCopy = basePaymentDue;
-        }
-        
+        let valToCopy = userPayments[monthNum] !== undefined ? userPayments[monthNum] : basePaymentDue;
+
         if (valToCopy === basePaymentDue) {
             for (let m = monthNum + 1; m <= 1200; m++) {
                 delete userPayments[m];
@@ -410,7 +416,7 @@
                 userPayments[m] = valToCopy;
             }
         }
-        
+
         recalculateSchedule();
         for (let m = 1; m <= 1200; m++) {
             if (m > scheduleData.length) {
@@ -432,23 +438,17 @@
 
         document.getElementById('dispInterestSaved').innerText = formatCurrency(interestSaved);
         document.getElementById('dispMonthsSaved').innerText = monthsSaved;
-        
-        const interestBox = document.getElementById('dispInterestSaved').parentElement;
-        const monthsBox = document.getElementById('dispMonthsSaved').parentElement;
-        
+
+        const interestBox = document.getElementById('interestSavedBox');
+        const monthsBox = document.getElementById('monthsSavedBox');
+
         [interestBox, monthsBox].forEach(box => {
-            if(interestSaved < 0 || monthsSaved < 0) {
-                box.style.backgroundColor = '#fef2f2';
-                box.style.borderColor = '#fecaca';
-                box.style.color = '#991b1b';
-                box.querySelector('.stat-label').style.color = '#991b1b';
-                box.querySelector('.stat-value').style.color = '#7f1d1d';
+            if (interestSaved < -0.005 || monthsSaved < 0) {
+                box.classList.remove('highlight');
+                box.classList.add('danger');
             } else {
-                box.style.backgroundColor = '';
-                box.style.borderColor = '';
-                box.style.color = '';
-                box.querySelector('.stat-label').style.color = '';
-                box.querySelector('.stat-value').style.color = '';
+                box.classList.remove('danger');
+                box.classList.add('highlight');
             }
         });
     }
@@ -456,7 +456,7 @@
     function exportToCSV() {
         let csvContent = "data:text/csv;charset=utf-8,";
         csvContent += "Month,Date,Payment Due,Payment Made,Interest,Principal,Balance\n";
-        
+
         scheduleData.forEach(row => {
             const dateStr = row.date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
             let rowData = [
@@ -470,7 +470,7 @@
             ];
             csvContent += rowData.join(",") + "\n";
         });
-        
+
         const encodedUri = encodeURI(csvContent);
         const link = document.createElement("a");
         link.setAttribute("href", encodedUri);
@@ -478,9 +478,9 @@
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
+        showToast("Exported amortization_schedule.csv", "success");
     }
 
-    // --- Added JSON Export Logic ---
     function exportToJSON() {
         const exportData = {
             setup: {
@@ -492,7 +492,7 @@
             },
             userPayments: userPayments
         };
-        
+
         const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(exportData, null, 2));
         const link = document.createElement("a");
         link.setAttribute("href", dataStr);
@@ -500,9 +500,9 @@
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
+        showToast("Exported amortization_data.json", "success");
     }
 
-    // --- Added JSON Import Logic ---
     function importFromJSON(event) {
         const file = event.target.files[0];
         if (!file) return;
@@ -511,8 +511,7 @@
         reader.onload = function(e) {
             try {
                 const data = JSON.parse(e.target.result);
-                
-                // 1. Restore Setup Data
+
                 if (data.setup) {
                     document.getElementById('startDate').value = data.setup.startDate || '';
                     document.getElementById('amount').value = data.setup.amount || '';
@@ -521,29 +520,24 @@
                     document.getElementById('payment').value = data.setup.payment || '';
                 }
 
-                // 2. Prepare Base Variables
                 basePaymentDue = parseFloat(document.getElementById('payment').value);
                 basePrincipal = parseFloat(document.getElementById('amount').value);
-                
-                // 3. Clear user payments momentarily to establish the baseline totals
+
                 userPayments = {};
                 recalculateSchedule(true);
-                
-                // 4. Restore custom user payments and recalculate the active schedule
+
                 if (data.userPayments) {
                     userPayments = data.userPayments;
                 }
                 recalculateSchedule(false);
-                
-                // 5. Reveal the dashboard
+
                 document.getElementById('scheduleCard').style.display = 'block';
-                
+                showToast("Schedule imported from JSON.", "success");
             } catch (err) {
-                alert("Error importing JSON. Please ensure it is a valid format.");
+                showToast("Error importing JSON. Please ensure it is a valid format.", "error");
                 console.error(err);
             }
-            
-            // Clear input so the same file can be imported again later
+
             event.target.value = '';
         };
         reader.readAsText(file);
@@ -565,13 +559,14 @@
                 <td>${formatCurrency(row.paymentDue)}</td>
                 <td>
                     <div class="payment-cell">
-                        <input type="number" 
-                               class="payment-input" 
-                               value="${row.paymentMade.toFixed(2)}" 
-                               step="0.01" 
+                        <input type="number"
+                               class="payment-input"
+                               value="${row.paymentMade.toFixed(2)}"
+                               step="0.01"
                                onchange="handlePaymentChange(event, ${row.month})">
-                        <button class="copy-btn" 
-                                onclick="copyPaymentDown(${row.month})" 
+                        <button type="button"
+                                class="copy-btn"
+                                onclick="copyPaymentDown(${row.month})"
                                 title="Copy this payment down to all remaining months">
                             Copy Down
                         </button>
@@ -585,6 +580,5 @@
         });
     }
 </script>
-
 </body>
 </html>

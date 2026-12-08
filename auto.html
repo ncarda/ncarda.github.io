@@ -1,234 +1,323 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Car Loan</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Car Loan Calculator — hughbert.org</title>
+    <link rel="icon" type="image/png" href="icons8-loan-48.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .section-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .result-banner {
+            margin-top: 1.25rem;
+            padding: 1rem 1.15rem;
+            border-radius: 10px;
+            background: var(--primary-soft);
+            border: 1px solid rgba(59, 130, 246, 0.35);
+            color: #93c5fd;
+            font-weight: 600;
+            font-size: 0.95rem;
+            font-family: var(--font-mono);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+        }
+
+        .result-banner.idle {
+            background: var(--bg);
+            border-color: var(--border);
+            color: var(--text-muted);
+            font-family: var(--font-sans);
+            font-weight: 500;
+        }
+
+        .auto-table th:first-child,
+        .auto-table td:first-child {
+            text-align: center;
+            color: var(--text-muted);
+        }
+
+        .auto-table td {
+            font-family: var(--font-mono);
+            font-size: 0.82rem;
+        }
+
+        .schedule-scroll {
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+    </style>
 </head>
+<body>
+    <header class="site-header">
+        <div class="site-header-inner">
+            <a href="index.html" class="site-brand">
+                <span class="site-brand-mark">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5h7M17.5 14v7"/></svg>
+                </span>
+                <span class="site-brand-text">
+                    <span class="site-brand-name">hughbert.org</span>
+                    <span class="site-brand-sub">Browser Utilities</span>
+                </span>
+            </a>
+            <nav class="site-nav" aria-label="Primary">
+                <a href="index.html" class="nav-link">Directory</a>
+                <a href="loan.html" class="nav-link">Loan</a>
+                <a href="auto.html" class="nav-link active">Car Loan</a>
+                <a href="wordle/wordle.html" class="nav-link">Wordle</a>
+                <a href="diff-merge.html" class="nav-link">Diff &amp; Merge</a>
+                <a href="DAG_dashboard.html" class="nav-link">DAG Ranking</a>
+            </nav>
+        </div>
+    </header>
 
-<body class="bg-gray-100">
+    <main class="page-main">
+        <div class="container-narrow section-stack">
+            <div class="page-intro">
+                <h1 class="page-title">Car Loan Calculator</h1>
+                <p class="page-subtitle">Leave exactly one field blank—the solver calculates it in real time as you type and generates a full amortization schedule.</p>
+            </div>
 
-<div class="max-w-xl mx-auto mt-6 p-4 sm:mt-10 sm:p-6 bg-white shadow-xl rounded-xl">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-header-title">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>
+                        Deal Terms
+                    </h2>
+                    <button type="button" id="clearAutoBtn" class="btn btn-secondary btn-sm">Clear Fields</button>
+                </div>
 
-  <h2 class="text-xl sm:text-2xl font-bold mb-3 text-gray-800">
-    Car Loan Calculator with Amortization Schedule
-  </h2>
+                <div class="form-grid">
+                    <div class="input-group">
+                        <label class="form-label" for="amount">Total Due ($)</label>
+                        <input id="amount" type="number" step="0.01" class="form-input mono" placeholder="e.g. 32000">
+                    </div>
 
-  <p class="text-gray-600 mb-6 text-sm sm:text-base">
-    Leave exactly one field blank — the app calculates it in real time.
-  </p>
+                    <div class="input-group">
+                        <label class="form-label" for="cashDown">Cash Down ($)</label>
+                        <input id="cashDown" type="number" step="0.01" class="form-input mono" placeholder="e.g. 4000">
+                    </div>
 
-  <!-- Input fields -->
-  <div class="space-y-4">
+                    <div class="input-group">
+                        <label class="form-label" for="tradeIn">Trade-In Value ($)</label>
+                        <input id="tradeIn" type="number" step="0.01" class="form-input mono" placeholder="e.g. 3000">
+                    </div>
 
-    <div>
-      <label class="block text-gray-700 font-medium mb-1">Total Due</label>
-      <input id="amount" type="number" step="0.01"
-             class="w-full p-3 border rounded-lg text-base">
-    </div>
+                    <div class="input-group">
+                        <label class="form-label" for="rate">Interest Rate (%)</label>
+                        <input id="rate" type="number" step="0.0001" class="form-input mono" placeholder="e.g. 5.99">
+                    </div>
 
-    <div>
-      <label class="block text-gray-700 font-medium mb-1">Cash Down</label>
-      <input id="cashDown" type="number" step="0.01"
-             class="w-full p-3 border rounded-lg text-base">
-    </div>
+                    <div class="input-group">
+                        <label class="form-label" for="months">Months (Term)</label>
+                        <input id="months" type="number" step="1" class="form-input mono" placeholder="e.g. 60">
+                    </div>
 
-    <div>
-      <label class="block text-gray-700 font-medium mb-1">Trade-In Value</label>
-      <input id="tradeIn" type="number" step="0.01"
-             class="w-full p-3 border rounded-lg text-base">
-    </div>
+                    <div class="input-group">
+                        <label class="form-label" for="payment">Monthly Payment ($)</label>
+                        <input id="payment" type="number" step="0.01" class="form-input mono" placeholder="Leave blank to solve">
+                    </div>
+                </div>
 
-    <div>
-      <label class="block text-gray-700 font-medium mb-1">Interest Rate (%)</label>
-      <input id="rate" type="number" step="0.0001"
-             class="w-full p-3 border rounded-lg text-base">
-    </div>
+                <div id="result" class="result-banner idle">Leave exactly one field blank to calculate in real time.</div>
+            </div>
 
-    <div>
-      <label class="block text-gray-700 font-medium mb-1">Months</label>
-      <input id="months" type="number"
-             class="w-full p-3 border rounded-lg text-base">
-    </div>
+            <div id="summaryCards" class="kpi-grid hidden">
+                <div class="kpi-box highlight">
+                    <div class="kpi-label">Loan Principal</div>
+                    <div id="principalDisplay" class="kpi-value">$0.00</div>
+                </div>
 
-    <div>
-      <label class="block text-gray-700 font-medium mb-1">Monthly Payment</label>
-      <input id="payment" type="number" step="0.01"
-             class="w-full p-3 border rounded-lg text-base">
-    </div>
+                <div class="kpi-box info">
+                    <div class="kpi-label">Total Interest</div>
+                    <div id="totalInterest" class="kpi-value">$0.00</div>
+                </div>
 
-  </div>
+                <div class="kpi-box">
+                    <div class="kpi-label">Total Financing Cost</div>
+                    <div id="totalCost" class="kpi-value">$0.00</div>
+                </div>
+            </div>
 
-  <!-- Result Box -->
-  <div id="result"
-       class="mt-6 p-4 bg-blue-50 text-blue-800 rounded-lg font-semibold text-sm sm:text-base">
-  </div>
+            <div id="amortWrapper" class="card hidden">
+                <div class="card-header">
+                    <h2 class="card-header-title">Amortization Schedule</h2>
+                </div>
 
-  <!-- Summary Cards -->
-  <div id="summaryCards" class="mt-6 hidden">
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="table-wrap schedule-scroll">
+                    <table class="data-table auto-table">
+                        <thead>
+                            <tr>
+                                <th>Month</th>
+                                <th>Payment</th>
+                                <th>Interest</th>
+                                <th>Principal</th>
+                                <th>Balance</th>
+                            </tr>
+                        </thead>
+                        <tbody id="amortBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
 
-      <div class="p-4 bg-green-100 text-green-800 rounded-lg shadow">
-        <div class="text-sm font-medium">Loan Principal</div>
-        <div id="principalDisplay" class="text-lg font-bold mt-1"></div>
-      </div>
-
-      <div class="p-4 bg-blue-100 text-blue-800 rounded-lg shadow">
-        <div class="text-sm font-medium">Total Interest</div>
-        <div id="totalInterest" class="text-lg font-bold mt-1"></div>
-      </div>
-
-      <div class="p-4 bg-gray-100 text-gray-800 rounded-lg shadow">
-        <div class="text-sm font-medium">Total Financing Cost</div>
-        <div id="totalCost" class="text-lg font-bold mt-1"></div>
-      </div>
-
-    </div>
-  </div>
-
-  <!-- Amortization Table -->
-  <div id="amortWrapper" class="mt-6 hidden">
-    <h3 class="text-lg font-bold text-gray-800 mb-2">Amortization Schedule</h3>
-
-    <div class="overflow-x-auto border rounded-lg">
-      <table class="min-w-full text-sm">
-        <thead class="bg-gray-200">
-          <tr>
-            <th class="p-2">Month</th>
-            <th class="p-2">Payment</th>
-            <th class="p-2">Interest</th>
-            <th class="p-2">Principal</th>
-            <th class="p-2">Balance</th>
-          </tr>
-        </thead>
-        <tbody id="amortBody"></tbody>
-      </table>
-    </div>
-  </div>
-
-</div>
+    <footer class="site-footer">
+        <div class="site-footer-inner">
+            <span>hughbert.org &mdash; Car Loan Calculator</span>
+            <span>Real-time browser solver &bull; <a href="index.html">Back to Directory</a></span>
+        </div>
+    </footer>
 
 <script>
-// Attach real-time listeners
-document.querySelectorAll("input").forEach(i => i.addEventListener("input", solveLoan));
+const inputs = document.querySelectorAll(".form-input");
+inputs.forEach(i => i.addEventListener("input", solveLoan));
+
+document.getElementById("clearAutoBtn").addEventListener("click", () => {
+    inputs.forEach(i => { i.value = ""; });
+    solveLoan();
+});
 
 function solveLoan() {
-  let amount = parseFloat(document.getElementById("amount").value);
-  let cashDown = parseFloat(document.getElementById("cashDown").value);
-  let tradeIn = parseFloat(document.getElementById("tradeIn").value);
-  let rate = parseFloat(document.getElementById("rate").value);
-  let months = parseFloat(document.getElementById("months").value);
-  let payment = parseFloat(document.getElementById("payment").value);
+    let amount = parseFloat(document.getElementById("amount").value);
+    let cashDown = parseFloat(document.getElementById("cashDown").value);
+    let tradeIn = parseFloat(document.getElementById("tradeIn").value);
+    let rate = parseFloat(document.getElementById("rate").value);
+    let months = parseFloat(document.getElementById("months").value);
+    let payment = parseFloat(document.getElementById("payment").value);
 
-  let fields = {amount, cashDown, tradeIn, rate, months, payment};
-  let empty = Object.entries(fields).filter(x => isNaN(x[1]));
+    let fields = { amount, cashDown, tradeIn, rate, months, payment };
+    let empty = Object.entries(fields).filter(x => isNaN(x[1]));
 
-  let resultBox = document.getElementById("result");
-  let amortBody = document.getElementById("amortBody");
-  let amortWrapper = document.getElementById("amortWrapper");
-  let summaryCards = document.getElementById("summaryCards");
+    let resultBox = document.getElementById("result");
+    let amortBody = document.getElementById("amortBody");
+    let amortWrapper = document.getElementById("amortWrapper");
+    let summaryCards = document.getElementById("summaryCards");
 
-  // Reset table + cards
-  amortBody.innerHTML = "";
-  amortWrapper.classList.add("hidden");
-  summaryCards.classList.add("hidden");
+    amortBody.innerHTML = "";
+    amortWrapper.classList.add("hidden");
+    summaryCards.classList.add("hidden");
 
-  if (empty.length !== 1) {
-    resultBox.innerText = "Leave exactly one field blank.";
-    return;
-  }
-
-  let missing = empty[0][0];
-  let loanAmount = amount - cashDown - tradeIn;
-  let monthlyRate = rate / 100 / 12;
-
-
-function solveRate(payment, loanAmount, months) {
-  let low = 0;
-  let high = 1; // 100% monthly = absurd upper bound but safe
-
-  for (let i = 0; i < 50; i++) {
-    let mid = (low + high) / 2;
-    let calc = (mid * loanAmount) / (1 - Math.pow(1 + mid, -months));
-
-    if (calc > payment) high = mid;
-    else low = mid;
-  }
-  return (low + high) / 2; // monthly rate
-}
-
-
-
-  // Solve fields
-  if (missing === "payment") {
-    let p = (monthlyRate * loanAmount) / (1 - Math.pow(1 + monthlyRate, -months));
-    payment = p;
-    resultBox.innerText = "Monthly Payment = " + p.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
-  } else if (missing === "amount") {
-    let L = payment * (1 - Math.pow(1 + monthlyRate, -months)) / monthlyRate;
-    amount = L + cashDown + tradeIn;
-    loanAmount = L;
-    resultBox.innerText = "Vehicle Price = " + amount.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
-  } else if (missing === "cashDown") {
-    let L = payment * (1 - Math.pow(1 + monthlyRate, -months)) / monthlyRate;
-    cashDown = amount - tradeIn - L;
-    resultBox.innerText = "Cash Down = " + cashDown.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
-  } else if (missing === "tradeIn") {
-    let L = payment * (1 - Math.pow(1 + monthlyRate, -months)) / monthlyRate;
-    tradeIn = amount - cashDown - L;
-    resultBox.innerText = "Trade-In Value = " + tradeIn.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
-  }   else if (missing === "rate") {
-    let monthly = solveRate(payment, loanAmount, months);
-    let annual = monthly * 12 * 100;
-    monthlyRate = monthly;
-    rate = annual;
-    resultBox.innerText = "Interest Rate ≈ " + annual.toFixed(3) + "%";
-
-  } else if (missing === "months") {
-    let n = -Math.log(1 - loanAmount * monthlyRate / payment) /
-            Math.log(1 + monthlyRate);
-    months = Math.round(n);
-    resultBox.innerText = "Months = " + months;
-  }
-
-// Recalculate loanAmount using the solved values
-loanAmount = amount - cashDown - tradeIn;
-
-  // Generate amortization schedule
-  let balance = loanAmount;
-  let totalInterest = 0;
-
-  for (let m = 1; m <= months; m++) {
-    let interest = balance * monthlyRate;
-    let principalPaid = payment - interest;
-
-    if (balance < principalPaid) {
-      principalPaid = balance;
-      payment = interest + principalPaid;
+    if (empty.length !== 1) {
+        resultBox.classList.add("idle");
+        resultBox.innerText = "Leave exactly one field blank to calculate in real time.";
+        return;
     }
 
-    balance -= principalPaid;
-    totalInterest += interest;
+    resultBox.classList.remove("idle");
 
-    amortBody.innerHTML += `
-      <tr class="border-b">
-        <td class="p-2 text-center">${m}</td>
-        <td class="p-2 text-center">${payment.toLocaleString('en-US', { style: 'currency', currency: 'USD' })}</td>
-        <td class="p-2 text-center">${interest.toLocaleString('en-US', { style: 'currency', currency: 'USD' })}</td>
-        <td class="p-2 text-center">${principalPaid.toLocaleString('en-US', { style: 'currency', currency: 'USD' })}</td>
-        <td class="p-2 text-center">${balance.toLocaleString('en-US', { style: 'currency', currency: 'USD' })}</td>
-      </tr>`;
-  }
+    let missing = empty[0][0];
+    let loanAmount = amount - cashDown - tradeIn;
+    let monthlyRate = rate / 100 / 12;
 
-  // Display summary cards
-  document.getElementById("totalInterest").innerText = totalInterest.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
-  document.getElementById("totalCost").innerText = (totalInterest + loanAmount).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
-  document.getElementById("principalDisplay").innerText = loanAmount.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+    function solveRate(pmt, loanAmt, mths) {
+        let low = 0;
+        let high = 1;
+        for (let i = 0; i < 50; i++) {
+            let mid = (low + high) / 2;
+            let calc = (mid * loanAmt) / (1 - Math.pow(1 + mid, -mths));
+            if (calc > pmt) high = mid;
+            else low = mid;
+        }
+        return (low + high) / 2;
+    }
 
-  summaryCards.classList.remove("hidden");
-  amortWrapper.classList.remove("hidden");
+    const fmt = (val) => val.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+
+    if (missing === "payment") {
+        let p = monthlyRate === 0
+            ? loanAmount / months
+            : (monthlyRate * loanAmount) / (1 - Math.pow(1 + monthlyRate, -months));
+        payment = p;
+        resultBox.innerText = "Monthly Payment = " + fmt(p);
+    } else if (missing === "amount") {
+        let L = monthlyRate === 0
+            ? payment * months
+            : payment * (1 - Math.pow(1 + monthlyRate, -months)) / monthlyRate;
+        amount = L + cashDown + tradeIn;
+        loanAmount = L;
+        resultBox.innerText = "Vehicle Price = " + fmt(amount);
+    } else if (missing === "cashDown") {
+        let L = monthlyRate === 0
+            ? payment * months
+            : payment * (1 - Math.pow(1 + monthlyRate, -months)) / monthlyRate;
+        cashDown = amount - tradeIn - L;
+        resultBox.innerText = "Cash Down = " + fmt(cashDown);
+    } else if (missing === "tradeIn") {
+        let L = monthlyRate === 0
+            ? payment * months
+            : payment * (1 - Math.pow(1 + monthlyRate, -months)) / monthlyRate;
+        tradeIn = amount - cashDown - L;
+        resultBox.innerText = "Trade-In Value = " + fmt(tradeIn);
+    } else if (missing === "rate") {
+        let monthly = solveRate(payment, loanAmount, months);
+        let annual = monthly * 12 * 100;
+        monthlyRate = monthly;
+        rate = annual;
+        resultBox.innerText = "Interest Rate ≈ " + annual.toFixed(3) + "%";
+    } else if (missing === "months") {
+        let n = monthlyRate === 0
+            ? loanAmount / payment
+            : -Math.log(1 - loanAmount * monthlyRate / payment) / Math.log(1 + monthlyRate);
+        months = Math.round(n);
+        resultBox.innerText = "Months = " + months;
+    }
+
+    loanAmount = amount - cashDown - tradeIn;
+
+    if (!isFinite(loanAmount) || !isFinite(months) || !isFinite(payment) || months <= 0 || months > 1200) {
+        return;
+    }
+
+    let balance = loanAmount;
+    let totalInterest = 0;
+    let rowsHtml = "";
+
+    for (let m = 1; m <= months; m++) {
+        let interest = balance * monthlyRate;
+        let currentPayment = payment;
+        let principalPaid = currentPayment - interest;
+
+        if (balance < principalPaid) {
+            principalPaid = balance;
+            currentPayment = interest + principalPaid;
+        }
+
+        balance -= principalPaid;
+        totalInterest += interest;
+
+        rowsHtml += `
+            <tr>
+                <td>${m}</td>
+                <td>${fmt(currentPayment)}</td>
+                <td>${fmt(interest)}</td>
+                <td>${fmt(principalPaid)}</td>
+                <td>${fmt(Math.max(0, balance))}</td>
+            </tr>`;
+    }
+
+    amortBody.innerHTML = rowsHtml;
+
+    document.getElementById("totalInterest").innerText = fmt(totalInterest);
+    document.getElementById("totalCost").innerText = fmt(totalInterest + loanAmount);
+    document.getElementById("principalDisplay").innerText = fmt(loanAmount);
+
+    summaryCards.classList.remove("hidden");
+    amortWrapper.classList.remove("hidden");
 }
 </script>
-
 </body>
 </html>

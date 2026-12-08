@@ -12,6 +12,9 @@
 ### Loan Calculator
 Calculate and explore loan repayment scenarios.
 
+### Car Loan Calculator
+Real-time auto loan solver with cash down, trade-in value, and amortization schedule.
+
 ### Wordle Solver
 Use information entropy and word analysis techniques to solve Wordle puzzles of various lengths.
 

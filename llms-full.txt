@@ -11,15 +11,19 @@ Tools:
    - Calculates repayment schedules and loan costs.
    - Intended for educational and planning purposes.
 
-2. Wordle Solver
+2. Car Loan Calculator
+   - Real-time auto loan solver accounting for total due, cash down, and trade-in value.
+   - Generates full monthly amortization breakdowns.
+
+3. Wordle Solver
    - Assists with Wordle strategy and word selection.
    - Uses information theory concepts.
 
-3. Merge Tool
+4. Merge Tool
    - Compares text inputs.
    - Highlights differences and assists with merging content.
 
-4. DAG Team Ranking
+5. DAG Team Ranking
    - Ranks teams based on a Directed Acyclic Graph method.
    - Uses graph theory.
 

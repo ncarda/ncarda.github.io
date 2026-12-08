@@ -1,215 +1,330 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Diff &amp; Merge</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Diff &amp; Merge — hughbert.org</title>
+    <link rel="icon" href="favicon.ico">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.12/codemirror.min.css">
+    <link rel="stylesheet" href="style.css">
 
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.12/codemirror.min.css">
-  <link rel="stylesheet" href="style.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.12/codemirror.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.12/mode/javascript/javascript.min.js"></script>
+    <script src="https://unpkg.com/diff-match-patch@1.0.5"></script>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.12/codemirror.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.12/mode/javascript/javascript.min.js"></script>
-  <script src="https://unpkg.com/diff-match-patch@1.0.5"></script>
+    <style>
+        .section-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
 
-<style>
-    /* Functional styling for diff-merge */
-    h3 {
-        color: var(--primary);
-        margin-top: 0;
-    }
+        .toolbar-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
 
-    .editor-container {
-      display: flex;
-      gap: 20px;
-      margin-bottom: 24px;
-    }
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.65rem;
+            font-size: 0.8rem;
+        }
 
-    .editor-box {
-      flex: 1;
-      min-width: 0;
-    }
+        .legend-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.35rem 0.7rem;
+            border-radius: 8px;
+            font-weight: 500;
+            border: 1px solid transparent;
+        }
 
-    .CodeMirror {
-      border: 1px solid var(--border);
-      height: 350px;
-      font-size: 14px;
-      background: var(--surface);
-      border-radius: 4px;
-    }
+        .legend-left {
+            background: rgba(244, 63, 94, 0.16);
+            border-color: rgba(244, 63, 94, 0.38);
+            color: #fda4af;
+        }
 
-    .CodeMirror-focused {
-      border-color: var(--primary);
-    }
+        .legend-right {
+            background: rgba(16, 185, 129, 0.16);
+            border-color: rgba(16, 185, 129, 0.38);
+            color: #6ee7b7;
+        }
 
-    .diff-left {
-      background: #ffcaca;
-      border-bottom: 2px solid #dc3545;
-      cursor: pointer;
-    }
+        .editor-container {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 1.25rem;
+        }
 
-    .diff-right {
-      background: #c9f7ce;
-      border-bottom: 2px solid #198754;
-      cursor: pointer;
-    }
+        .editor-box {
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 0.55rem;
+        }
 
-    .diff-left:hover {
-      background: #ffaaaa;
-    }
+        .editor-label {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
 
-    .diff-right:hover {
-      background: #a5edb0;
-    }
+        /* Dark Theme Overrides for CodeMirror 5 */
+        .CodeMirror {
+            border: 1px solid var(--border-strong);
+            height: 360px;
+            font-family: var(--font-mono);
+            font-size: 13.5px;
+            line-height: 1.55;
+            background: var(--bg);
+            color: #e2e8f0;
+            border-radius: 10px;
+            transition: border-color 0.18s ease, box-shadow 0.18s ease;
+        }
 
-    .merge-anchor {
-      display: inline-block;
-      cursor: pointer;
-      font-weight: bold;
-      font-size: 12px;
-      border-radius: 3px;
-      padding: 1px 4px;
-      margin: 0 2px;
-      white-space: nowrap;
-    }
+        .CodeMirror-focused {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+        }
 
-    .merge-anchor.left-action {
-      color: #842029;
-      background: #ffcaca;
-    }
+        .CodeMirror-gutters {
+            background: #0c1322;
+            border-right: 1px solid var(--border);
+        }
 
-    .merge-anchor.right-action {
-      color: #146c2e;
-      background: #c9f7ce;
-    }
+        .CodeMirror-linenumber {
+            color: var(--text-subtle);
+            padding: 0 8px;
+        }
 
-    .diff-block {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 12px;
-      margin: 10px 0;
-      overflow-wrap: anywhere;
-      box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.05);
-    }
+        .CodeMirror-cursor {
+            border-left: 2px solid #60a5fa;
+        }
 
-    .equal { background: #f4f4f4; }
-    .insert { background: #effff0; }
-    .delete { background: #fff0f0; }
-    .change { background: #fff8df; }
+        .CodeMirror-selected {
+            background: rgba(59, 130, 246, 0.25) !important;
+        }
 
-    .diff-heading {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 8px;
-    }
+        .diff-left {
+            background: rgba(244, 63, 94, 0.28);
+            border-bottom: 2px solid #f43f5e;
+            color: #ffe4e6;
+            cursor: pointer;
+            border-radius: 2px;
+        }
 
-    .line-info {
-      font-size: 12px;
-      font-weight: normal;
-      color: var(--text);
-      background: rgba(255, 255, 255, 0.7);
-      border: 1px solid var(--border);
-      border-radius: 4px;
-      padding: 3px 7px;
-    }
+        .diff-right {
+            background: rgba(16, 185, 129, 0.24);
+            border-bottom: 2px solid #10b981;
+            color: #d1fae5;
+            cursor: pointer;
+            border-radius: 2px;
+        }
 
-    .diff-block pre {
-      white-space: pre-wrap;
-      overflow-wrap: anywhere;
-      margin-bottom: 10px;
-      font-family: Consolas, monospace;
-    }
+        .diff-left:hover {
+            background: rgba(244, 63, 94, 0.42);
+        }
 
-    button {
-      margin: 4px 8px 4px 0;
-      padding: 7px 12px;
-      cursor: pointer;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: 4px;
-      color: var(--text);
-      transition: all 0.2s;
-    }
-    
-    button:hover {
-      border-color: var(--primary);
-      color: var(--primary);
-    }
+        .diff-right:hover {
+            background: rgba(16, 185, 129, 0.38);
+        }
 
-    .status {
-      color: var(--text);
-      margin: 8px 0;
-      font-size: 14px;
-    }
+        .merge-anchor {
+            display: inline-block;
+            cursor: pointer;
+            font-family: var(--font-sans);
+            font-weight: 600;
+            font-size: 11px;
+            border-radius: 4px;
+            padding: 1px 6px;
+            margin: 0 3px;
+            white-space: nowrap;
+            vertical-align: middle;
+        }
 
-    .legend {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 14px;
-      margin: 10px 0 16px;
-      font-size: 13px;
-    }
+        .merge-anchor.left-action {
+            color: #fecdd3;
+            background: rgba(244, 63, 94, 0.3);
+            border: 1px solid rgba(244, 63, 94, 0.5);
+        }
 
-    .legend span {
-      padding: 5px 8px;
-      border-radius: 3px;
-    }
+        .merge-anchor.right-action {
+            color: #a7f3d0;
+            background: rgba(16, 185, 129, 0.28);
+            border: 1px solid rgba(16, 185, 129, 0.5);
+        }
 
-    .legend-left { background: #ffcaca; }
-    .legend-right { background: #c9f7ce; }
+        .diff-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
 
-    @media (max-width: 700px) {
-      .editor-container {
-        flex-direction: column;
-      }
-    }
-  </style>
+        .diff-block {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 1rem;
+            overflow-wrap: anywhere;
+        }
+
+        .diff-block.insert { border-left: 3px solid #10b981; }
+        .diff-block.delete { border-left: 3px solid #f43f5e; }
+        .diff-block.change { border-left: 3px solid #f59e0b; }
+
+        .diff-heading {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.7rem;
+            font-size: 0.85rem;
+        }
+
+        .line-info {
+            font-family: var(--font-mono);
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 0.2rem 0.55rem;
+        }
+
+        .diff-block pre {
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            margin: 0 0 0.85rem;
+            padding: 0.75rem;
+            border-radius: 8px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            font-family: var(--font-mono);
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        .diff-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .empty-diff {
+            color: #34d399;
+            font-size: 0.9rem;
+            font-weight: 500;
+            padding: 0.75rem 0;
+        }
+
+        @media (max-width: 768px) {
+            .editor-container {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
 </head>
 
 <body>
-  <div class="container">
-    <h1>Diff &amp; Merge</h1>
-    <a href="index.html" class="back-link">&larr; Back to Directory</a>
+    <header class="site-header">
+        <div class="site-header-inner">
+            <a href="index.html" class="site-brand">
+                <span class="site-brand-mark">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5h7M17.5 14v7"/></svg>
+                </span>
+                <span class="site-brand-text">
+                    <span class="site-brand-name">hughbert.org</span>
+                    <span class="site-brand-sub">Browser Utilities</span>
+                </span>
+            </a>
+            <nav class="site-nav" aria-label="Primary">
+                <a href="index.html" class="nav-link">Directory</a>
+                <a href="loan.html" class="nav-link">Loan</a>
+                <a href="auto.html" class="nav-link">Car Loan</a>
+                <a href="wordle/wordle.html" class="nav-link">Wordle</a>
+                <a href="diff-merge.html" class="nav-link active">Diff &amp; Merge</a>
+                <a href="DAG_dashboard.html" class="nav-link">DAG Ranking</a>
+            </nav>
+        </div>
+    </header>
 
-    <p>
-      Click red text to apply the left version to the right.
-      Click green text to apply the right version to the left.
-      At empty positions, use the small merge controls.
-      The editors scroll together, and each difference shows its line numbers.
-    </p>
+    <main class="page-main">
+        <div class="container section-stack">
+            <div class="page-intro">
+                <h1 class="page-title">Diff &amp; Merge</h1>
+                <p class="page-subtitle">Click red text to apply the left version to the right, or click green text to apply the right version to the left. Scrolling stays synchronized across both editors.</p>
+            </div>
 
-    <div class="legend">
-      <span class="legend-left">Left version</span>
-      <span class="legend-right">Right version</span>
-    </div>
+            <div class="card">
+                <div class="card-header">
+                    <div class="legend">
+                        <span class="legend-pill legend-left">Left version (Click to push right &rarr;)</span>
+                        <span class="legend-pill legend-right">Right version (Click to pull left &larr;)</span>
+                    </div>
+                    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                        <button type="button" id="swapEditorsBtn" class="btn btn-secondary btn-sm">Swap Sides</button>
+                        <button type="button" id="clearEditorsBtn" class="btn btn-secondary btn-sm">Clear Both</button>
+                    </div>
+                </div>
 
-    <div class="editor-container">
-      <div class="editor-box">
-        <h3>Left</h3>
-        <textarea id="leftEditor">Hello world!
+                <div class="editor-container">
+                    <div class="editor-box">
+                        <div class="editor-label">
+                            <span>Left Editor</span>
+                            <span class="pill pill-rose">Source A</span>
+                        </div>
+                        <textarea id="leftEditor">Hello world!
 
 Color: blue
 
 This is the left version.</textarea>
-      </div>
+                    </div>
 
-      <div class="editor-box">
-        <h3>Right</h3>
-        <textarea id="rightEditor">Hello brave world!
+                    <div class="editor-box">
+                        <div class="editor-label">
+                            <span>Right Editor</span>
+                            <span class="pill pill-green">Source B</span>
+                        </div>
+                        <textarea id="rightEditor">Hello brave world!
 
 Color: red
 
 This is the right version.</textarea>
-      </div>
-    </div>
+                    </div>
+                </div>
+            </div>
 
-    <h3>Differences</h3>
-    <div id="diffList"></div>
-    <div id="status" class="status">Ready.</div>
-  </div>
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-header-title">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M5 7h3a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H5"/><path d="M19 7h-3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h3"/></svg>
+                        Differences
+                    </h2>
+                    <span id="status" class="pill pill-blue">Ready.</span>
+                </div>
+                <div id="diffList" class="diff-list"></div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="site-footer">
+        <div class="site-footer-inner">
+            <span>hughbert.org &mdash; Diff &amp; Merge Tool</span>
+            <span>Client-side text comparison &bull; <a href="index.html">Back to Directory</a></span>
+        </div>
+    </footer>
 
   <script>
     let leftCM, rightCM;
@@ -217,7 +332,6 @@ This is the right version.</textarea>
     let markers = [];
     let isUpdating = false;
 
-    // Prevent scroll synchronization from repeatedly triggering itself.
     let isSyncingScroll = false;
     let scrollSyncFrame = null;
 
@@ -243,7 +357,6 @@ This is the right version.</textarea>
       leftCM.on("change", updateDiffs);
       rightCM.on("change", updateDiffs);
 
-      // Synchronize vertical scrolling in both directions.
       leftCM.on("scroll", function() {
         syncScroll(leftCM, rightCM);
       });
@@ -252,7 +365,6 @@ This is the right version.</textarea>
         syncScroll(rightCM, leftCM);
       });
 
-      // Clicking a highlighted range merges that difference.
       leftCM.getWrapperElement().addEventListener(
         "click",
         function(event) {
@@ -264,12 +376,7 @@ This is the right version.</textarea>
           }, "window");
 
           const offset = leftCM.indexFromPos(pos);
-
-          const group = findClickedDiff(
-            offset,
-            "left",
-            pos
-          );
+          const group = findClickedDiff(offset, "left", pos);
 
           if (group !== -1) {
             applyMerge(group, "left");
@@ -288,12 +395,7 @@ This is the right version.</textarea>
           }, "window");
 
           const offset = rightCM.indexFromPos(pos);
-
-          const group = findClickedDiff(
-            offset,
-            "right",
-            pos
-          );
+          const group = findClickedDiff(offset, "right", pos);
 
           if (group !== -1) {
             applyMerge(group, "right");
@@ -301,40 +403,44 @@ This is the right version.</textarea>
         }
       );
 
+      document.getElementById("swapEditorsBtn").addEventListener("click", function() {
+        isUpdating = true;
+        const leftVal = leftCM.getValue();
+        const rightVal = rightCM.getValue();
+        leftCM.setValue(rightVal);
+        rightCM.setValue(leftVal);
+        isUpdating = false;
+        updateDiffs();
+      });
+
+      document.getElementById("clearEditorsBtn").addEventListener("click", function() {
+        isUpdating = true;
+        leftCM.setValue("");
+        rightCM.setValue("");
+        isUpdating = false;
+        updateDiffs();
+      });
+
       updateDiffs();
     }
 
-    // Synchronize scroll position proportionally. This works even when
-    // the editors have different amounts of content.
     function syncScroll(source, target) {
       if (isSyncingScroll) return;
 
       const sourceInfo = source.getScrollInfo();
       const targetInfo = target.getScrollInfo();
 
-      const sourceMax = Math.max(
-        0,
-        sourceInfo.height - sourceInfo.clientHeight
-      );
+      const sourceMax = Math.max(0, sourceInfo.height - sourceInfo.clientHeight);
+      const targetMax = Math.max(0, targetInfo.height - targetInfo.clientHeight);
 
-      const targetMax = Math.max(
-        0,
-        targetInfo.height - targetInfo.clientHeight
-      );
-
-      const ratio = sourceMax > 0
-        ? sourceInfo.top / sourceMax
-        : 0;
-
+      const ratio = sourceMax > 0 ? sourceInfo.top / sourceMax : 0;
       const targetTop = Math.round(ratio * targetMax);
 
       if (Math.abs(targetInfo.top - targetTop) < 2) return;
 
       isSyncingScroll = true;
-
       target.scrollTo(null, targetTop);
 
-      // Keep the guard active until the browser processes the scroll.
       if (scrollSyncFrame !== null) {
         cancelAnimationFrame(scrollSyncFrame);
       }
@@ -407,14 +513,8 @@ This is the right version.</textarea>
       return groups;
     }
 
-    // Convert a character offset into a one-based line number.
-    // Offsets are measured against the actual editor text.
     function lineAtOffset(text, offset) {
-      const safeOffset = Math.max(
-        0,
-        Math.min(offset, text.length)
-      );
-
+      const safeOffset = Math.max(0, Math.min(offset, text.length));
       let line = 1;
 
       for (let i = 0; i < safeOffset; i++) {
@@ -426,29 +526,15 @@ This is the right version.</textarea>
       return line;
     }
 
-    // Return the inclusive line range occupied by a diff segment.
-    // Empty segments represent an insertion/deletion position.
     function getLineRange(text, start, segment) {
       const startLine = lineAtOffset(text, start);
 
       if (!segment.length) {
-        return {
-          start: startLine,
-          end: startLine
-        };
+        return { start: startLine, end: startLine };
       }
 
-      // Use the final character's offset so a trailing newline
-      // doesn't incorrectly include the following line.
-      const endLine = lineAtOffset(
-        text,
-        start + segment.length - 1
-      );
-
-      return {
-        start: startLine,
-        end: endLine
-      };
+      const endLine = lineAtOffset(text, start + segment.length - 1);
+      return { start: startLine, end: endLine };
     }
 
     function formatLineRange(range) {
@@ -479,11 +565,7 @@ This is the right version.</textarea>
 
     function addAnchor(cm, offset, label, direction, groupIndex) {
       const widget = document.createElement("span");
-
-      widget.className =
-        "merge-anchor " +
-        (direction === "left" ? "left-action" : "right-action");
-
+      widget.className = "merge-anchor " + (direction === "left" ? "left-action" : "right-action");
       widget.textContent = label;
       widget.title = "Click to merge this difference";
 
@@ -498,7 +580,6 @@ This is the right version.</textarea>
       });
 
       const pos = cm.posFromIndex(offset);
-
       const marker = cm.setBookmark(pos, {
         widget: widget,
         insertLeft: true
@@ -520,42 +601,15 @@ This is the right version.</textarea>
       currentDiffs.forEach((group, index) => {
         if (group.type === "equal") return;
 
-        // Mark changed text on the left and right.
-        addMark(
-          leftCM,
-          group.leftStart,
-          group.leftText.length,
-          "diff-left",
-          index
-        );
+        addMark(leftCM, group.leftStart, group.leftText.length, "diff-left", index);
+        addMark(rightCM, group.rightStart, group.rightText.length, "diff-right", index);
 
-        addMark(
-          rightCM,
-          group.rightStart,
-          group.rightText.length,
-          "diff-right",
-          index
-        );
-
-        // Add merge controls at positions with no text.
         if (!group.leftText) {
-          addAnchor(
-            leftCM,
-            group.leftStart,
-            "Apply left →",
-            "left",
-            index
-          );
+          addAnchor(leftCM, group.leftStart, "Apply left →", "left", index);
         }
 
         if (!group.rightText) {
-          addAnchor(
-            rightCM,
-            group.rightStart,
-            "← Apply right",
-            "right",
-            index
-          );
+          addAnchor(rightCM, group.rightStart, "← Apply right", "right", index);
         }
       });
 
@@ -565,31 +619,17 @@ This is the right version.</textarea>
     function findClickedDiff(offset, side, pos) {
       const cm = side === "left" ? leftCM : rightCM;
       const lineText = cm.getLine(pos.line) || "";
-
-      // Ignore clicks beyond the actual text on a line.
       const column = Math.min(pos.ch, lineText.length);
-      const actualOffset = cm.indexFromPos({
-        line: pos.line,
-        ch: column
-      });
+      const actualOffset = cm.indexFromPos({ line: pos.line, ch: column });
 
       for (let i = 0; i < currentDiffs.length; i++) {
         const group = currentDiffs[i];
         if (group.type === "equal") continue;
 
-        const start = side === "left"
-          ? group.leftStart
-          : group.rightStart;
+        const start = side === "left" ? group.leftStart : group.rightStart;
+        const text = side === "left" ? group.leftText : group.rightText;
 
-        const text = side === "left"
-          ? group.leftText
-          : group.rightText;
-
-        if (
-          text.length > 0 &&
-          actualOffset >= start &&
-          actualOffset < start + text.length
-        ) {
+        if (text.length > 0 && actualOffset >= start && actualOffset < start + text.length) {
           return i;
         }
       }
@@ -608,20 +648,10 @@ This is the right version.</textarea>
 
       groups.forEach((group, index) => {
         if (group.type === "equal") return;
-
         count++;
 
-        const leftRange = getLineRange(
-          leftText,
-          group.leftStart,
-          group.leftText
-        );
-
-        const rightRange = getLineRange(
-          rightText,
-          group.rightStart,
-          group.rightText
-        );
+        const leftRange = getLineRange(leftText, group.leftStart, group.leftText);
+        const rightRange = getLineRange(rightText, group.rightStart, group.rightText);
 
         const div = document.createElement("div");
         div.className = "diff-block " + group.type;
@@ -637,13 +667,11 @@ This is the right version.</textarea>
 
         const leftLineInfo = document.createElement("span");
         leftLineInfo.className = "line-info";
-        leftLineInfo.textContent =
-          "Left: " + formatLineRange(leftRange);
+        leftLineInfo.textContent = "Left: " + formatLineRange(leftRange);
 
         const rightLineInfo = document.createElement("span");
         rightLineInfo.className = "line-info";
-        rightLineInfo.textContent =
-          "Right: " + formatLineRange(rightRange);
+        rightLineInfo.textContent = "Right: " + formatLineRange(rightRange);
 
         heading.appendChild(title);
         heading.appendChild(leftLineInfo);
@@ -651,45 +679,53 @@ This is the right version.</textarea>
 
         const pre = document.createElement("pre");
         pre.textContent =
-          "Left: " + (group.leftText || "(empty)") +
+          "Left:  " + (group.leftText || "(empty)") +
           "\nRight: " + (group.rightText || "(empty)");
 
+        const actions = document.createElement("div");
+        actions.className = "diff-actions";
+
         const btnLeft = document.createElement("button");
+        btnLeft.type = "button";
+        btnLeft.className = "btn btn-secondary btn-sm";
         btnLeft.textContent = "Apply Left (to Right)";
         btnLeft.onclick = () => applyMerge(index, "left");
 
         const btnRight = document.createElement("button");
+        btnRight.type = "button";
+        btnRight.className = "btn btn-secondary btn-sm";
         btnRight.textContent = "Apply Right (to Left)";
         btnRight.onclick = () => applyMerge(index, "right");
 
+        actions.appendChild(btnLeft);
+        actions.appendChild(btnRight);
+
         div.appendChild(heading);
         div.appendChild(pre);
-        div.appendChild(btnLeft);
-        div.appendChild(btnRight);
+        div.appendChild(actions);
         container.appendChild(div);
       });
 
       if (count === 0) {
-        container.textContent = "No differences found.";
+        const emptyMsg = document.createElement("div");
+        emptyMsg.className = "empty-diff";
+        emptyMsg.textContent = "No differences found — both editors match.";
+        container.appendChild(emptyMsg);
       }
 
-      document.getElementById("status").textContent =
-        count === 0
-          ? "Both editors match."
-          : count + " difference(s) found.";
+      const statusEl = document.getElementById("status");
+      statusEl.textContent = count === 0 ? "Both editors match" : count + " difference(s) found";
+      statusEl.className = count === 0 ? "pill pill-green" : "pill pill-amber";
     }
 
     function applyMerge(index, direction) {
       const group = currentDiffs[index];
-
       if (!group || group.type === "equal") return;
 
       isUpdating = true;
 
       try {
         if (direction === "left") {
-          // Replace only the corresponding right-side range.
-          const target = rightCM.getValue();
           const start = group.rightStart;
           const end = start + group.rightText.length;
 
@@ -700,8 +736,6 @@ This is the right version.</textarea>
             "merge"
           );
         } else {
-          // Replace only the corresponding left-side range.
-          const target = leftCM.getValue();
           const start = group.leftStart;
           const end = start + group.leftText.length;
 
