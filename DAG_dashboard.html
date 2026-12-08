@@ -1,1928 +1,1790 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
-<head>
+<html class="dark" lang="en">
+  <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DAG Sports Analytics Dashboard</title>
-    <!-- Tailwind CSS CDN -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: {
-                        slate: {
-                            850: '#151f32',
-                            900: '#0f172a',
-                            950: '#090d16',
-                        },
-                        brand: {
-                            50: '#eff6ff',
-                            500: '#3b82f6',
-                            600: '#2563eb',
-                            700: '#1d4ed8',
-                            400: '#60a5fa'
-                        }
-                    }
-                }
-            }
-        }
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <title>DAG Sports Analytics Dashboard</title><!-- Tailwind CSS CDN -->
+
+    <script src="https://cdn.tailwindcss.com">
     </script>
-    <!-- vis-network graphing -->
-    <script type="text/javascript" src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js"></script>
-    <!-- Inter Font -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-    <!-- FontAwesome Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            colors: {
+              slate: {
+                850: '#151f32',
+                900: '#0f172a',
+                950: '#090d16',
+              },
+              brand: {
+                50: '#eff6ff',
+                500: '#3b82f6',
+                600: '#2563eb',
+                700: '#1d4ed8',
+                400: '#60a5fa'
+              }
+            }
+          }
+        }
+      }
+    </script><!-- vis-network graphing -->
+
+    <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js" type="text/javascript">
+    </script><!-- Inter Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"><!-- FontAwesome Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <style>
-        body { font-family: 'Inter', sans-serif; }
-        code, .font-mono { font-family: 'JetBrains Mono', monospace; }
-        .node-grabbable { cursor: grab; }
-        .node-grabbable:active { cursor: grabbing; }
-        /* Custom scrollbar for tables & logs */
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: #0f172a; }
-        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
-        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+      body {
+        font-family: 'Inter', sans-serif;
+      }
+
+      code,
+      .font-mono {
+        font-family: 'JetBrains Mono', monospace;
+      }
+
+      .node-grabbable {
+        cursor: grab;
+      }
+
+      .node-grabbable:active {
+        cursor: grabbing;
+      }
+
+      /* Custom scrollbar for tables & logs */
+      ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+
+      ::-webkit-scrollbar-track {
+        background: #0f172a;
+      }
+
+      ::-webkit-scrollbar-thumb {
+        background: #334155;
+        border-radius: 4px;
+      }
+
+      ::-webkit-scrollbar-thumb:hover {
+        background: #475569;
+      }
     </style>
-</head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
-
+  </head>
+  <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
     <!-- Toast Notification Container -->
-    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
-
-    <!-- Header Navigation -->
+    <div class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none" id="toast-container"></div><!-- Header Navigation -->
     <header class="bg-slate-900 border-b border-slate-800 sticky top-0 z-40">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <div class="flex items-center space-x-3">
-                <div class="bg-gradient-to-tr from-brand-600 to-indigo-500 p-2 rounded-lg text-white shadow-lg shadow-brand-500/20">
-                    <i class="fa-solid me-0 fa-diagram-project text-xl"></i>
-                </div>
-                <div>
-                    <h1 class="font-bold text-lg leading-tight tracking-tight text-white flex items-center gap-2">
-                        Directed Graph Loop-Breaking & Geometric Decay Path Ranking System
-                    </h1>
-                    <p class="text-xs text-slate-400"><a href="index.html" class="back-link">← Back to Directory</a></p>
-                </div>
-            </div>
-
-            <div class="flex items-center space-x-3">
-                <button id="btn-open-csv" class="flex items-center space-x-1.5 text-xs font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-2 rounded-lg transition">
-                    <i class="fa-solid fa-file-csv text-emerald-400"></i>
-                    <span>Import Matches</span>
-                </button>
-                <button id="btn-open-guide" class="flex items-center space-x-1.5 text-xs font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-2 rounded-lg transition">
-                    <i class="fa-solid fa-book-open text-brand-400"></i>
-                    <span>DAG Guide</span>
-                </button>
-            </div>
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+        <div class="flex items-center space-x-3">
+          <div class="bg-gradient-to-tr from-brand-600 to-indigo-500 p-2 rounded-lg text-white shadow-lg shadow-brand-500/20">
+            <i class="fa-solid me-0 fa-diagram-project text-xl"></i>
+          </div>
+          <div>
+            <h1 class="font-bold text-lg leading-tight tracking-tight text-white flex items-center gap-2">Directed Graph Loop-Breaking & Geometric Decay Path Ranking System</h1>
+            <p class="text-xs text-slate-400"><a class="back-link" href="index.html">← Back to Directory</a></p>
+          </div>
         </div>
+        <div class="flex items-center space-x-3">
+          <button class="flex items-center space-x-1.5 text-xs font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-2 rounded-lg transition" id="btn-open-csv"><i class="fa-solid fa-file-csv text-emerald-400"></i> <span>Import Matches</span></button> <button class="flex items-center space-x-1.5 text-xs font-medium text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3 py-2 rounded-lg transition" id="btn-open-guide"><i class="fa-solid fa-book-open text-brand-400"></i> <span>DAG Guide</span></button>
+        </div>
+      </div>
     </header>
 
     <!-- Main Workspace Grid -->
     <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
 
-        <!-- Top Control & Preset Banner -->
-        <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-xl">
-            <div class="flex items-center gap-3">
-                <div class="p-2.5 bg-slate-800 rounded-lg text-brand-400 border border-slate-700">
-                    <i class="fa-solid fa-bolt text-lg"></i>
+      <!-- INPUT SECTION -->
+      <div class="space-y-6">
+
+        <!-- Input Controls: Three Columns -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+
+          <!-- Add Match Result -->
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl flex flex-col h-[550px]">
+            <h3 class="text-sm font-bold text-slate-100 mb-4 flex items-center gap-2 border-b border-slate-800 pb-3"><i class="fa-solid fa-plus-circle text-brand-400"></i> Add Match Result</h3>
+            <form class="space-y-4" id="game-form" name="game-form">
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-medium text-slate-400 mb-1">Winner Team</label> <input class="w-full bg-slate-950 border border-slate-800 focus:border-brand-500 rounded-lg px-3 py-2 text-xs text-slate-100 placeholder-slate-600 outline-none transition" id="winner-input" list="teams-list" placeholder="e.g., Crimson" required="" type="text">
                 </div>
                 <div>
-                    <h2 class="text-sm font-semibold text-slate-200">Preset Demo Dataset</h2>
-                    <p class="text-xs text-slate-400">Load sample game matrices to test cycle detection and FAS algorithms.</p>
+                  <label class="block text-xs font-medium text-slate-400 mb-1">Loser Team</label> <input class="w-full bg-slate-950 border border-slate-800 focus:border-brand-500 rounded-lg px-3 py-2 text-xs text-slate-100 placeholder-slate-600 outline-none transition" id="loser-input" list="teams-list" placeholder="e.g., Eagles" required="" type="text">
                 </div>
+              </div><datalist id="teams-list">
+              </datalist>
+              <div class="grid grid-cols-2 gap-3 items-end">
+                <div>
+                  <label class="block text-xs font-medium text-slate-400 mb-1">Margin of Victory (MOV)</label> <input class="w-full bg-slate-950 border border-slate-800 focus:border-brand-500 rounded-lg px-3 py-2 text-xs text-slate-100 outline-none transition" id="mov-input" max="200" min="1" required="" type="number" value="7">
+                </div><button class="w-full bg-brand-600 hover:bg-brand-500 text-white font-medium py-2 px-4 rounded-lg text-xs shadow-lg shadow-brand-600/30 transition flex items-center justify-center gap-2" type="submit"><i class="fa-solid fa-plus"></i> Record Game</button>
+              </div>
+            </form>
+
+            <!-- Preset Dataset Buttons -->
+            <div class="mt-4 pt-4 border-t border-slate-800 flex flex-wrap gap-2">
+              <button class="flex-1 px-3 py-2 text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg transition flex items-center justify-center gap-1.5" id="preset-demo"><i class="fa-solid fa-football text-rose-400"></i> 2012 NFC North v AFC South</button>
+              <button class="px-3 py-2 text-xs font-medium bg-rose-950/50 hover:bg-rose-900/60 text-rose-300 border border-rose-800/50 rounded-lg transition flex items-center justify-center gap-1.5" id="preset-clear"><i class="fa-solid fa-trash-can"></i> Clear All</button>
             </div>
-            <div class="flex flex-wrap gap-2 w-full md:w-auto">
-                <button id="preset-11AA" class="flex-1 md:flex-initial px-3 py-1.5 text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg transition flex items-center justify-center gap-1.5">
-                    <i class="fa-solid fa-football text-rose-400"></i> 2026 SD 11AA Season
-                </button>
-                <button id="preset-clear" class="px-3 py-1.5 text-xs font-medium bg-rose-950/50 hover:bg-rose-900/60 text-rose-300 border border-rose-800/50 rounded-lg transition flex items-center gap-1.5">
-                    <i class="fa-solid fa-trash-can"></i> Clear All
-                </button>
+          </div>
+
+          <!-- Loop Breaking Method Selector -->
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl flex flex-col h-[550px]">
+            <div class="flex items-center justify-between mb-3 border-b border-slate-800 pb-3">
+              <h3 class="text-sm font-bold text-slate-100 flex items-center gap-2"><i class="fa-solid fa-scissors text-emerald-400"></i> Loop-Breaking Method</h3><span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-800 text-slate-400 border border-slate-700" id="cycle-badge">Checking...</span>
             </div>
-        </div>
-
-        <!-- Main Content 2-Column Layout -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
-
-            <!-- LEFT SIDEBAR: Controls, Input & Loop Resolution (5 Cols) -->
-            <div class="lg:col-span-5 space-y-6">
-
-                <!-- Game Result Input Form -->
-                <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl">
-                    <h3 class="text-sm font-bold text-slate-100 mb-4 flex items-center gap-2 border-b border-slate-800 pb-3">
-                        <i class="fa-solid fa-plus-circle text-brand-400"></i> Add Match Result
-                    </h3>
-                    <form id="game-form" class="space-y-4">
-                        <div class="grid grid-cols-2 gap-3">
-                            <div>
-                                <label class="block text-xs font-medium text-slate-400 mb-1">Winner Team</label>
-                                <input type="text" id="winner-input" list="teams-list" placeholder="e.g., Crimson" required class="w-full bg-slate-950 border border-slate-800 focus:border-brand-500 rounded-lg px-3 py-2 text-xs text-slate-100 placeholder-slate-600 outline-none transition">
-                            </div>
-                            <div>
-                                <label class="block text-xs font-medium text-slate-400 mb-1">Loser Team</label>
-                                <input type="text" id="loser-input" list="teams-list" placeholder="e.g., Eagles" required class="w-full bg-slate-950 border border-slate-800 focus:border-brand-500 rounded-lg px-3 py-2 text-xs text-slate-100 placeholder-slate-600 outline-none transition">
-                            </div>
-                        </div>
-                        <datalist id="teams-list"></datalist>
-
-                        <div class="grid grid-cols-2 gap-3 items-end">
-                            <div>
-                                <label class="block text-xs font-medium text-slate-400 mb-1">Margin of Victory (MOV)</label>
-                                <input type="number" id="mov-input" min="1" max="200" value="7" required class="w-full bg-slate-950 border border-slate-800 focus:border-brand-500 rounded-lg px-3 py-2 text-xs text-slate-100 outline-none transition">
-                            </div>
-                            <button type="submit" class="w-full bg-brand-600 hover:bg-brand-500 text-white font-medium py-2 px-4 rounded-lg text-xs shadow-lg shadow-brand-600/30 transition flex items-center justify-center gap-2">
-                                <i class="fa-solid fa-plus"></i> Record Game
-                            </button>
-                        </div>
-                    </form>
+            <div class="space-y-2.5">
+              <label class="relative flex items-start p-3 rounded-lg border border-slate-800 bg-slate-950/60 hover:bg-slate-950 cursor-pointer transition">
+                <input type="radio" name="loop-method" value="m3" checked class="mt-0.5 text-brand-500 focus:ring-0 focus:ring-offset-0 bg-slate-900 border-slate-700">
+                <div class="ml-3 text-xs">
+                  <span class="font-semibold text-slate-200 block">Method 1: Minimum Feedback Arc Set (Attenuated MOV Weighted)</span>
+                  <span class="text-slate-400 text-[11px] leading-relaxed">Finds the Feedback Arc Set that minimizes total removed Attenuated Margin of Victory (MOV).</span>
                 </div>
+              </label>
 
-                <!-- Loop Breaking Method Selector -->
-                <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl">
-                    <div class="flex items-center justify-between mb-3 border-b border-slate-800 pb-3">
-                        <h3 class="text-sm font-bold text-slate-100 flex items-center gap-2">
-                            <i class="fa-solid fa-scissors text-emerald-400"></i> Loop-Breaking Strategy
-                        </h3>
-                        <span id="cycle-badge" class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-800 text-slate-400 border border-slate-700">
-                            Checking...
-                        </span>
-                    </div>
-
-                    <div class="space-y-2.5">
-                        <label class="relative flex items-start p-3 rounded-lg border border-slate-800 bg-slate-950/60 hover:bg-slate-950 cursor-pointer transition">
-                            <input type="radio" name="loop-method" value="m2" checked class="mt-0.5 text-brand-500 focus:ring-0 focus:ring-offset-0 bg-slate-900 border-slate-700">
-                            <div class="ml-3 text-xs">
-                                <span class="font-semibold text-slate-200 block">Method 1: Minimum Feedback Arc Set (Unweighted)</span>
-                                <span class="text-slate-400 text-[11px] leading-relaxed">Finds the absolute minimum number of total edges to remove to eliminate all cycles.</span>
-                            </div>
-                        </label>
-
-                        <label class="relative flex items-start p-3 rounded-lg border border-slate-800 bg-slate-950/60 hover:bg-slate-950 cursor-pointer transition">
-                            <input type="radio" name="loop-method" value="m3" class="mt-0.5 text-brand-500 focus:ring-0 focus:ring-offset-0 bg-slate-900 border-slate-700">
-                            <div class="ml-3 text-xs">
-                                <span class="font-semibold text-slate-200 block">Method 2: Minimum Feedback Arc Set (Attenuated MOV Weighted)</span>
-                                <span class="text-slate-400 text-[11px] leading-relaxed">Finds the Feedback Arc Set that minimizes total removed Attenuated Margin of Victory (MOV).</span>
-                            </div>
-                        </label>
-
-                        <label class="relative flex items-start p-3 rounded-lg border border-slate-800 bg-slate-950/60 hover:bg-slate-950 cursor-pointer transition">
-                            <input type="radio" name="loop-method" value="m1" class="mt-0.5 text-brand-500 focus:ring-0 focus:ring-offset-0 bg-slate-900 border-slate-700">
-                            <div class="ml-3 text-xs">
-                                <span class="font-semibold text-slate-200 block">Method 3: Sever Shortest Loop</span>
-                                <span class="text-slate-400 text-[11px] leading-relaxed">Finds the shortest cyclic loop and removes all edges in that loop simultaneously.</span>
-                            </div>
-                        </label>
-
-                    </div>
-
-                    <!-- Cycle Log Output -->
-                    <div class="mt-4 pt-3 border-t border-slate-800">
-                        <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-2">Cycle Resolution Log</span>
-                        <div id="cycle-log" class="h-28 overflow-y-auto bg-slate-950 border border-slate-800/80 rounded-lg p-2.5 text-[11px] font-mono space-y-1.5">
-                            <!-- Injected log entries -->
-                        </div>
-                    </div>
+              <label class="relative flex items-start p-3 rounded-lg border border-slate-800 bg-slate-950/60 hover:bg-slate-950 cursor-pointer transition">
+                <input type="radio" name="loop-method" value="m2" class="mt-0.5 text-brand-500 focus:ring-0 focus:ring-offset-0 bg-slate-900 border-slate-700">
+                <div class="ml-3 text-xs">
+                  <span class="font-semibold text-slate-200 block">Method 2: Minimum Feedback Arc Set (Unweighted)</span>
+                  <span class="text-slate-400 text-[11px] leading-relaxed">Finds the absolute minimum number of total edges to remove to eliminate all cycles.</span>
                 </div>
+              </label>
 
-                <!-- Recent Games Log -->
-                <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl">
-                    <div class="flex items-center justify-between mb-3 border-b border-slate-800 pb-3">
-                        <h3 class="text-sm font-bold text-slate-100 flex items-center gap-2">
-                            <i class="fa-solid fa-list-ol text-brand-400"></i> Match History (<span id="game-count">0</span>)
-                        </h3>
-                        <button id="btn-export-csv" class="text-[11px] font-medium text-emerald-400 hover:text-emerald-300 flex items-center gap-1 bg-emerald-950/40 hover:bg-emerald-900/50 border border-emerald-800/50 px-2.5 py-1 rounded transition">
-                            <i class="fa-solid fa-download"></i> Export CSV
-                        </button>
-                    </div>
-                    <div class="max-h-56 overflow-y-auto border border-slate-800 rounded-lg bg-slate-950">
-                        <table class="w-full text-left text-xs text-slate-300">
-                            <thead class="bg-slate-900 text-slate-400 text-[10px] uppercase font-semibold border-b border-slate-800 sticky top-0">
-                                <tr>
-                                    <th class="py-2 px-3">Winner</th>
-                                    <th class="py-2 px-3">Loser</th>
-                                    <th class="py-2 px-3 text-center">MOV</th>
-                                    <th class="py-2 px-2 text-right">Action</th>
-                                </tr>
-                            </thead>
-                            <tbody id="game-list" class="divide-y divide-slate-800/60">
-                                <!-- Dynamic games -->
-                            </tbody>
-                        </table>
-                    </div>
+              <label class="relative flex items-start p-3 rounded-lg border border-slate-800 bg-slate-950/60 hover:bg-slate-950 cursor-pointer transition">
+                <input type="radio" name="loop-method" value="m1" class="mt-0.5 text-brand-500 focus:ring-0 focus:ring-offset-0 bg-slate-900 border-slate-700">
+                <div class="ml-3 text-xs">
+                  <span class="font-semibold text-slate-200 block">Method 3: Sever Shortest Loop</span>
+                  <span class="text-slate-400 text-[11px] leading-relaxed">Finds the shortest cyclic loop and removes all edges in that loop simultaneously.</span>
                 </div>
-
+              </label>
             </div>
 
-            <!-- RIGHT SIDEBAR: Directed Graph & Rankings Table (7 Cols) -->
-            <div class="lg:col-span-7 space-y-6">
-
-                <!-- Graph Visualizer Card -->
-                <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl flex flex-col relative">
-                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-3 border-b border-slate-800 pb-3">
-                        <div>
-                            <h3 class="text-sm font-bold text-slate-100 flex items-center gap-2">
-                                <i class="fa-solid fa-circle-nodes text-indigo-400"></i> DAG Visualization
-                            </h3>
-                            <p class="text-[11px] text-slate-400">Click a node to highlight win/loss lineages. Edge width = MOV.</p>
-                        </div>
-                        <div class="flex flex-wrap items-center gap-2 text-xs">
-                            <!-- Layout Selector -->
-                            <div class="flex bg-slate-950 p-1 rounded-lg border border-slate-800">
-                                <button id="graph-layout-ud" title="Top-Down Hierarchy" class="px-2.5 py-1 text-[11px] font-medium rounded transition text-slate-400 hover:text-white">Top-Down</button>
-                                <button id="graph-layout-lr" title="Left-Right Flow" class="px-2.5 py-1 text-[11px] font-medium rounded transition text-slate-400 hover:text-white">Left-Right</button>
-                                <button id="graph-layout-free" title="Force-Directed Organic Cluster" class="px-2.5 py-1 text-[11px] font-medium rounded transition bg-brand-600 text-white">Organic</button>
-                            </div>
-
-                            <!-- Broken Edges Toggle -->
-                            <button id="graph-toggle-broken" class="px-2.5 py-1 text-[11px] font-medium bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-lg transition flex items-center gap-1.5">
-                                <i class="fa-solid fa-eye text-rose-400"></i>
-                                <span id="toggle-broken-label">Broken Arcs (On)</span>
-                            </button>
-
-                            <!-- Center Graph -->
-                            <button id="btn-center-graph" title="Center View" class="px-2.5 py-1 text-[11px] font-medium bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-lg transition">
-                                <i class="fa-solid fa-expand text-brand-400"></i>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- SVG Container -->
-                    <div class="relative bg-slate-950 border border-slate-800 rounded-lg overflow-hidden h-[380px] w-full flex items-center justify-center">
-                        <div id="graph-container" class="w-full h-full bg-slate-950"></div>
-                        <div id="graph-tooltip" class="absolute pointer-events-none opacity-0 transition-opacity bg-slate-900/95 border border-slate-700 text-slate-200 text-xs px-2.5 py-1.5 rounded shadow-xl z-30 max-w-xs backdrop-blur-sm"></div>
-                    </div>
-                    <div class="mt-2 flex items-center justify-between text-[11px] text-slate-500">
-                        <span><i class="fa-solid fa-hand-pointer mr-1"></i> Click any node to focus subtree. Drag to reposition.</span>
-                        <button id="btn-reset-layout" class="text-brand-400 hover:text-brand-300 transition">Reset Auto Layout</button>
-                    </div>
-                </div>
-
-                <!-- DAG Ratings & Rankings Table -->
-                <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl">
-                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 mb-4 border-b border-slate-800 pb-3">
-                        <div>
-                            <h3 class="text-sm font-bold text-slate-100 flex items-center gap-2">
-                                <i class="fa-solid fa-trophy text-amber-400"></i> Ratings & Rankings Matrix
-                            </h3>
-                            <p class="text-[11px] text-slate-400">Click any team row to highlight lineage in graph. Ranked by Out Links minus In Links (α<sup>∑ 1/w</sup> weighted).</p>
-                        </div>
-                        <div id="alpha-badge-container" class="flex items-center gap-2">
-                            <!-- Injected dynamic alpha badge -->
-                        </div>
-                    </div>
-
-                    <div class="overflow-x-auto border border-slate-800 rounded-lg bg-slate-950">
-                        <table class="w-full text-left text-xs text-slate-300">
-                            <thead class="bg-slate-900 text-slate-400 text-[10px] uppercase font-semibold border-b border-slate-800">
-                                <tr>
-                                    <th class="py-2.5 px-3 font-bold text-slate-300">Rank</th>
-                                    <th class="py-2.5 px-3">Team</th>
-                                    <th class="py-2.5 px-3 text-center">Record</th>
-                                    <th class="py-2.5 px-3 text-center">Rank Change</th>
-                                    <th class="py-2.5 px-3 text-center" title="Weighted sum of directed paths originating from this team (weight = α^(∑ 1/AttenuatedMOV))">Out Links</th>
-                                    <th class="py-2.5 px-3 text-center" title="Weighted sum of directed paths terminating at this team (weight = α^(∑ 1/AttenuatedMOV))">In Links</th>
-                                    <th class="py-2.5 px-3 text-right" title="Weighted Out Links minus Weighted In Links">Raw Pts</th>
-                                    <th class="py-2.5 px-3 text-right font-bold text-brand-400">Rating</th>
-                                </tr>
-                            </thead>
-                            <tbody id="rankings-table" class="divide-y divide-slate-800/60 font-mono">
-                                <!-- Dynamic rows -->
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
+            <!-- Cycle Log Output -->
+            <div class="mt-4 pt-3 border-t border-slate-800">
+              <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-2">Cycle Resolution Log</span>
+              <div class="h-28 overflow-y-auto bg-slate-950 border border-slate-800/80 rounded-lg p-2.5 text-[11px] font-mono space-y-1.5" id="cycle-log">
+                <!-- Injected log entries -->
+              </div>
             </div>
+          </div>
+
+          <!-- Recent Games Log -->
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl flex flex-col h-[550px]">
+            <div class="flex items-center justify-between mb-3 border-b border-slate-800 pb-3 shrink-0">
+              <h3 class="text-sm font-bold text-slate-100 flex items-center gap-2"><i class="fa-solid fa-list-ol text-brand-400"></i> Match History (<span id="game-count">0</span>)</h3><button class="text-[11px] font-medium text-emerald-400 hover:text-emerald-300 flex items-center gap-1 bg-emerald-950/40 hover:bg-emerald-900/50 border border-emerald-800/50 px-2.5 py-1 rounded transition" id="btn-export-csv"><i class="fa-solid fa-download"></i> Export CSV</button>
+            </div>
+            <div class="flex-1 min-h-0 overflow-y-auto border border-slate-800 rounded-lg bg-slate-950">
+              <table class="w-full text-left text-xs text-slate-300">
+                <thead class="bg-slate-900 text-slate-400 text-[10px] uppercase font-semibold border-b border-slate-800 sticky top-0">
+                  <tr>
+                    <th class="py-2 px-3">Winner</th>
+                    <th class="py-2 px-3">Loser</th>
+                    <th class="py-2 px-3 text-center">MOV</th>
+                    <th class="py-2 px-2 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800/60" id="game-list">
+                  <!-- Dynamic games -->
+                </tbody>
+              </table>
+            </div>
+          </div>
 
         </div>
+      </div>
+
+
+      <!-- ANALYSIS SECTION -->
+      <div class="space-y-6">
+
+        <!-- Ratings & Rankings Matrix: Full Width -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl flex flex-col h-[550px]">
+
+          <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 mb-4 border-b border-slate-800 pb-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-100 flex items-center gap-2"><i class="fa-solid fa-trophy text-amber-400"></i> Ratings & Rankings Matrix</h3>
+              <p class="text-[11px] text-slate-400">Click any team row to highlight lineage in graph.</p>
+            </div>
+          </div>
+          <div class="overflow-x-auto border border-slate-800 rounded-lg bg-slate-950">
+            <table class="w-full text-left text-xs text-slate-300">
+              <thead class="bg-slate-900 text-slate-400 text-[10px] uppercase font-semibold border-b border-slate-800">
+                <tr>
+                  <th class="py-2.5 px-3 font-bold text-slate-300">Rank</th>
+                  <th class="py-2.5 px-3">Team</th>
+                  <th class="py-2.5 px-3 text-center">Record</th>
+                  <th class="py-2.5 px-3 text-center">Rank Change</th>
+                  <th class="py-2.5 px-3 text-center" title="Average strength of team's best path to other teams.">Outgoing Paths Score</th>
+                  <th class="py-2.5 px-3 text-center" title="Average strength of other team's best path to team.">Incoming Paths Score</th>
+                  <th class="py-2.5 px-3 text-right" title="Outgoing links score minus Incoming links score">Raw Pts</th>
+                  <th class="py-2.5 px-3 text-right font-bold text-brand-400" title="Standardized rating (Z-Score) based on Raw Points distribution">Z-Score</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800/60 font-mono" id="rankings-table">
+                <!-- Dynamic rows -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- DAG Visualization: Full Width -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl flex flex-col relative">
+          <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-3 border-b border-slate-800 pb-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-100 flex items-center gap-2"><i class="fa-solid fa-circle-nodes text-indigo-400"></i> DAG Visualization</h3>
+              <p class="text-[11px] text-slate-400">Click a node to highlight win/loss lineages.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <!-- Layout Selector -->
+              <div class="flex bg-slate-950 p-1 rounded-lg border border-slate-800">
+                <button class="px-2.5 py-1 text-[11px] font-medium rounded transition text-slate-400 hover:text-white" id="graph-layout-ud" title="Top-Down Hierarchy">Top-Down</button> <button class="px-2.5 py-1 text-[11px] font-medium rounded transition text-slate-400 hover:text-white" id="graph-layout-lr" title="Left-Right Flow">Left-Right</button> <button class="px-2.5 py-1 text-[11px] font-medium rounded transition bg-brand-600 text-white" id="graph-layout-free" title="Force-Directed Organic Cluster">Organic</button>
+              </div>
+              <!-- Broken Edges Toggle -->
+              <button class="px-2.5 py-1 text-[11px] font-medium bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-lg transition flex items-center gap-1.5" id="graph-toggle-broken"><i class="fa-solid fa-eye text-rose-400"></i> <span id="toggle-broken-label">Broken Arcs (On)</span></button>
+              <!-- Center Graph -->
+              <button class="px-2.5 py-1 text-[11px] font-medium bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-lg transition" id="btn-center-graph" title="Center View"><i class="fa-solid fa-expand text-brand-400"></i></button>
+            </div>
+          </div>
+
+          <!-- SVG Container -->
+          <div class="relative bg-slate-950 border border-slate-800 rounded-lg overflow-hidden h-[650px] w-full flex items-center justify-center">
+            <div class="w-full h-full bg-slate-950" id="graph-container"></div>
+            <div class="absolute pointer-events-none opacity-0 transition-opacity bg-slate-900/95 border border-slate-700 text-slate-200 text-xs px-2.5 py-1.5 rounded shadow-xl z-30 max-w-xs backdrop-blur-sm" id="graph-tooltip"></div>
+          </div>
+
+          <div class="mt-2 flex items-center justify-between text-[11px] text-slate-500">
+            <span><i class="fa-solid fa-hand-pointer mr-1"></i> Click any node to focus subtree. Drag to reposition.</span> <button class="text-brand-400 hover:text-brand-300 transition" id="btn-reset-layout">Reset Auto Layout</button>
+          </div>
+        </div>
+
+      </div>
     </main>
 
     <!-- Modal: Directed Acyclic Graph Educational Guide -->
-    <div id="guide-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
-            <div class="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-900/50">
-                <h3 class="text-base font-bold text-slate-100 flex items-center gap-2">
-                    <i class="fa-solid fa-book-open text-brand-400"></i> DAG Methodology & Mathematics
-                </h3>
-                <button id="btn-close-guide" class="text-slate-400 hover:text-white p-1 rounded-lg transition">
-                    <i class="fa-solid fa-xmark text-lg"></i>
-                </button>
-            </div>
-            <div class="p-6 overflow-y-auto space-y-5 text-slate-300 text-xs leading-relaxed">
-                <div>
-                    <h4 class="font-semibold text-sm text-brand-400 mb-1">1. What is a DAG?</h4>
-                    <p class="text-slate-400">A DAG is a directed graph where each team is a vertex (node) and a game win forms a directed edge pointing from Winner to Loser. In competitive sports, circular loops often occur (e.g., Team A beats B, B beats C, and C beats A). Loops are resolved to construct a Directed Acyclic Graph (DAG).</p>
-                </div>
-                <div class="border-t border-slate-800 pt-3">
-                    <h4 class="font-semibold text-sm text-emerald-400 mb-2">2. Loop Breaking Methods</h4>
-                    <ul class="space-y-2 text-slate-400">
-                        <li><strong class="text-slate-200">Method 1 (Minimum Feedback Arc Set - Unweighted):</strong> Finds an optimal vertex order / topological order that minimizes the total count of backward edges (arcs) required to break all graph cycles.</li>
-                        <li><strong class="text-slate-200">Method 2 (Minimum Feedback Arc Set - Attenuated MOV Weighted):</strong> Finds an optimal vertex order that minimizes the total sum of hyperbolic tangent attenuated MOV weights on back-edges. Weakest/narrowest victories are prioritized for removal.</li>
-                        <li><strong class="text-slate-200">Method 3 (Sever Shortest Loop):</strong> Identifies the shortest cycle using BFS and severs all edges in that cycle simultaneously.</li>
-                    </ul>
-                </div>
-                <div class="border-t border-slate-800 pt-3">
-                    <h4 class="font-semibold text-sm text-amber-400 mb-1">3. Path-Based Rankings (Inverse MOV Effective Distance)</h4>
-                    <p class="text-slate-400 mb-2">Once transformed into a DAG, team strength is measured by summing all directed paths between teams, weighted by effective distance decay α<sup>∑ 1/w<sub>i</sub></sup> where w<sub>i</sub> is the attenuated MOV of each win step:</p>
-                    <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 font-mono text-[11px] space-y-1 text-slate-300">
-                        <p><strong class="text-indigo-400">Damping Factor (α):</strong> Math.min(Teams / Games, 0.99). Base path decay factor.</p>
-                        <p><strong class="text-emerald-400">Effective Step Distance:</strong> d<sub>i</sub> = 1 / AttenuatedMOV<sub>i</sub> (Blowout wins add tiny distance; narrow wins add ~1.0 distance).</p>
-                        <p><strong class="text-emerald-400">Out Links:</strong> Sum of path decay weights (α<sup>∑ d<sub>i</sub></sup>) originating from the team to all reachable teams.</p>
-                        <p><strong class="text-rose-400">In Links:</strong> Sum of path decay weights (α<sup>∑ d<sub>i</sub></sup>) originating from other teams ending at this team.</p>
-                        <p><strong class="text-brand-400">Raw Points:</strong> Out Links - In Links</p>
-                        <p><strong class="text-amber-300">Scaled Rating:</strong> Min-Max normalized on a 0–100 scale across the dataset.</p>
-                    </div>
-                </div>
-            </div>
+    <div class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4" id="guide-modal">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+        <div class="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-900/50">
+          <h3 class="text-base font-bold text-slate-100 flex items-center gap-2"><i class="fa-solid fa-book-open text-brand-400"></i> DAG Methodology & Mathematics</h3><button class="text-slate-400 hover:text-white p-1 rounded-lg transition" id="btn-close-guide"><i class="fa-solid fa-xmark text-lg"></i></button>
         </div>
-    </div>
-
-    <!-- Modal: CSV Import & Data Tool -->
-    <div id="csv-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
-        <div class="bg-slate-900 border border-slate-800 rounded-xl max-w-xl w-full flex flex-col shadow-2xl overflow-hidden">
-            <div class="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-900/50">
-                <h3 class="text-base font-bold text-slate-100 flex items-center gap-2">
-                    <i class="fa-solid fa-file-csv text-emerald-400"></i> Import Match Results CSV
-                </h3>
-                <button id="btn-close-csv" class="text-slate-400 hover:text-white p-1 rounded-lg transition">
-                    <i class="fa-solid fa-xmark text-lg"></i>
-                </button>
+        <div class="p-6 overflow-y-auto space-y-5 text-slate-300 text-xs leading-relaxed">
+          <div>
+            <h4 class="font-semibold text-sm text-brand-400 mb-1">1. What is a DAG?</h4>
+            <p class="text-slate-400">A DAG is a directed graph where each team is a vertex (node) and a game win forms a directed edge pointing from Winner to Loser. In competitive sports, circular loops often occur (e.g., Team A beats B, B beats C, and C beats A). Loops are resolved to construct a Directed Acyclic Graph (DAG).</p>
+          </div>
+          <div class="border-t border-slate-800 pt-3">
+            <h4 class="font-semibold text-sm text-emerald-400 mb-2">2. Loop Breaking Methods</h4>
+            <ul class="space-y-2 text-slate-400">
+              <li><strong class="text-slate-200">Method 1 (Minimum Feedback Arc Set - Unweighted):</strong> Finds an optimal vertex order / topological order that minimizes the total count of backward edges (arcs) required to break all graph cycles.</li>
+              <li><strong class="text-slate-200">Method 2 (Minimum Feedback Arc Set - Attenuated MOV Weighted):</strong> Finds an optimal vertex order that minimizes the total sum of hyperbolic tangent attenuated MOV weights on back-edges. Weakest/narrowest victories are prioritized for removal.</li>
+              <li><strong class="text-slate-200">Method 3 (Sever Shortest Loop):</strong> Identifies the shortest cycle using BFS and severs all edges in that cycle simultaneously.</li>
+            </ul>
+          </div>
+          <div class="border-t border-slate-800 pt-3">
+            <h4 class="font-semibold text-sm text-amber-400 mb-1">3. Geometric Decay Path Rankings</h4>
+            <p class="text-slate-400 mb-2">Once transformed into a DAG, team strength is measured by evaluating the strongest directed path between teams. To prevent distant multi-hop indirect wins from dominating direct performance, a dynamic decay factor (&gamma;) is applied:</p>
+            <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 font-mono text-[11px] text-amber-300 space-y-1 mb-2">
+              <div>&gamma; = Average Active Edge Weight / Max Active Edge Weight</div>
+              <div>Path Score (P) = (&sum; w<sub>i</sub> / L) &times; &gamma;<sup>L - 1</sup></div>
             </div>
-            <div class="p-6 space-y-4 text-slate-300 text-xs">
-                <div>
-                    <label class="block font-semibold text-slate-200 mb-1">Option 1: Drag & Drop CSV File</label>
-                    <div id="csv-dropzone" class="border-2 border-dashed border-slate-700 hover:border-emerald-500/50 bg-slate-950/60 rounded-xl p-5 text-center cursor-pointer transition flex flex-col items-center justify-center gap-2">
-                        <i class="fa-solid fa-cloud-arrow-up text-2xl text-emerald-400"></i>
-                        <span class="text-slate-300 font-medium">Click to browse or drop CSV file here</span>
-                        <span class="text-[11px] text-slate-500">Format: Winner, Loser, Margin of Victory</span>
-                        <input type="file" id="csv-file-input" accept=".csv,.txt" class="hidden">
-                    </div>
-                </div>
-
-                <div class="relative flex py-1 items-center">
-                    <div class="flex-grow border-t border-slate-800"></div>
-                    <span class="flex-shrink mx-3 text-slate-500 font-semibold text-[10px] uppercase">Or Paste Raw CSV Data</span>
-                    <div class="flex-grow border-t border-slate-800"></div>
-                </div>
-
-                <div>
-                    <label class="block font-semibold text-slate-200 mb-1">Option 2: Paste CSV Text</label>
-                    <textarea id="csv-paste-input" rows="4" placeholder="Winner, Loser, MOV
+            <p class="text-slate-400 mb-2">where <em>w<sub>i</sub></em> represents the attenuated Margin of Victory (MOV) of edge <em>i</em> and <em>L</em> is the path length. Attenuated MOV is <em>k &times; tanh(MOV / k)</em>, where saturation parameter <em>k</em> is derived from the 95th percentile MOV (since tanh(1.832) = 0.95).</p>
+          </div>
+          <div class="border-t border-slate-800 pt-3">
+            <h4 class="font-semibold text-sm text-brand-400 mb-1">4. Raw Scores & Standardized Z-Score Ratings</h4>
+            <p class="text-slate-400 mb-2">For each team, the overall directed reachability across the DAG is measured by two primary path metrics:</p>
+            <ul class="list-disc list-inside space-y-1 text-slate-400 mb-2">
+              <li><strong class="text-slate-200">Outgoing Paths Score (S<sub>out</sub>):</strong> The average strength of the team's best decayed path to all other reachable teams.</li>
+              <li><strong class="text-slate-200">Incoming Paths Score (S<sub>in</sub>):</strong> The average strength of all other teams' best decayed path to this team.</li>
+              <li><strong class="text-slate-200">Raw Points (Raw Score):</strong> S<sub>out</sub> &minus; S<sub>in</sub>.</li>
+            </ul>
+            <p class="text-slate-400 mb-2">To measure relative strength across the entire dataset, the ratings table displays a standardized <strong>Z-Score</strong>:</p>
+            <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 font-mono text-[11px] text-brand-300 mb-2">
+              Z = (Raw Score &minus; &mu;) / &sigma;
+            </div>
+            <p class="text-slate-400">where <em>&mu;</em> is the average Raw Score and <em>&sigma;</em> is the standard deviation across all teams. A positive Z-Score (e.g., +1.25) indicates performance 1.25 standard deviations above the network mean.</p>
+          </div>
+        </div>
+      </div>
+    </div><!-- Modal: CSV Import & Data Tool -->
+    <div class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4" id="csv-modal">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl max-w-xl w-full flex flex-col shadow-2xl overflow-hidden">
+        <div class="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-900/50">
+          <h3 class="text-base font-bold text-slate-100 flex items-center gap-2"><i class="fa-solid fa-file-csv text-emerald-400"></i> Import Match Results CSV</h3><button class="text-slate-400 hover:text-white p-1 rounded-lg transition" id="btn-close-csv"><i class="fa-solid fa-xmark text-lg"></i></button>
+        </div>
+        <div class="p-6 space-y-4 text-slate-300 text-xs">
+          <div>
+            <label class="block font-semibold text-slate-200 mb-1">Option 1: Drag & Drop CSV File</label>
+            <div class="border-2 border-dashed border-slate-700 hover:border-emerald-500/50 bg-slate-950/60 rounded-xl p-5 text-center cursor-pointer transition flex flex-col items-center justify-center gap-2" id="csv-dropzone">
+              <i class="fa-solid fa-cloud-arrow-up text-2xl text-emerald-400"></i> <span class="text-slate-300 font-medium">Click to browse or drop CSV file here</span> <span class="text-[11px] text-slate-500">Format: Winner, Loser, Margin of Victory</span> <input accept=".csv,.txt" class="hidden" id="csv-file-input" type="file">
+            </div>
+          </div>
+          <div class="relative flex py-1 items-center">
+            <div class="flex-grow border-t border-slate-800"></div><span class="flex-shrink mx-3 text-slate-500 font-semibold text-[10px] uppercase">Or Paste Raw CSV Data</span>
+            <div class="flex-grow border-t border-slate-800"></div>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-200 mb-1">Option 2: Paste CSV Text</label>
+            <textarea class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-lg p-3 text-xs font-mono text-slate-100 placeholder-slate-600 outline-none transition" id="csv-paste-input" placeholder="Winner, Loser, MOV
 Georgia, Texas, 15
 Texas, Alabama, 3
-Alabama, Georgia, 7" class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-lg p-3 text-xs font-mono text-slate-100 placeholder-slate-600 outline-none transition"></textarea>
-                </div>
-
-                <!-- Import Mode Settings -->
-                <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 flex items-center justify-between">
-                    <span class="font-medium text-slate-300">Import Mode:</span>
-                    <div class="flex items-center space-x-4">
-                        <label class="inline-flex items-center text-xs text-slate-300 cursor-pointer">
-                            <input type="radio" name="import-mode" value="append" class="text-emerald-500 focus:ring-0">
-                            <span class="ml-1.5">Append Matches</span>
-                        </label>
-                        <label class="inline-flex items-center text-xs text-slate-300 cursor-pointer">
-                            <input type="radio" name="import-mode" value="replace" checked class="text-emerald-500 focus:ring-0">
-                            <span class="ml-1.5">Replace All Existing</span>
-                        </label>
-                    </div>
-                </div>
-
-                <div id="csv-import-status" class="hidden p-3 rounded-lg text-xs"></div>
-
-                <div class="flex justify-end space-x-2 pt-2">
-                    <button id="btn-cancel-csv" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg font-medium text-xs transition">Cancel</button>
-                    <button id="btn-confirm-import" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-medium text-xs shadow-lg shadow-emerald-600/30 transition flex items-center gap-1.5">
-                        <i class="fa-solid fa-file-import"></i> Parse & Import
-                    </button>
-                </div>
+Alabama, Georgia, 7" rows="4"></textarea>
+          </div><!-- Import Mode Settings -->
+          <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 flex items-center justify-between">
+            <span class="font-medium text-slate-300">Import Mode:</span>
+            <div class="flex items-center space-x-4">
+              <label class="inline-flex items-center text-xs text-slate-300 cursor-pointer"><input class="text-emerald-500 focus:ring-0" name="import-mode" type="radio" value="append"> <span class="ml-1.5">Append Matches</span></label> <label class="inline-flex items-center text-xs text-slate-300 cursor-pointer"><input checked class="text-emerald-500 focus:ring-0" name="import-mode" type="radio" value="replace"> <span class="ml-1.5">Replace All Existing</span></label>
             </div>
+          </div>
+          <div class="hidden p-3 rounded-lg text-xs" id="csv-import-status"></div>
+          <div class="flex justify-end space-x-2 pt-2">
+            <button class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg font-medium text-xs transition" id="btn-cancel-csv">Cancel</button> <button class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-medium text-xs shadow-lg shadow-emerald-600/30 transition flex items-center gap-1.5" id="btn-confirm-import"><i class="fa-solid fa-file-import"></i> Parse & Import</button>
+          </div>
         </div>
-    </div>
-
-    <!-- Application Engine Logic -->
+      </div>
+    </div><!-- Application Engine Logic -->
     <script>
-        // ==========================================
-        // DAG Core State & Data
-        // ==========================================
-        let games = [];
-        let selectedMethod = 'm2';
-        let visNetworkInstance = null;
-        let previousRanks = {};
-        let lastCalculatedRanks = {};
-
-        // Graph Visualizer Controls State
-        let graphLayoutMode = 'free'; // 'UD', 'LR', or 'free'
-        let showBrokenEdges = true;
-        let selectedNodeId = null;
-        let currentGraphAnalysis = null;
-
-        // Default Sample Dataset
-        const PRESET_11AA = [
-            { id: '1', winner: 'Pierre', loser: 'Watertown', mov: 24 },
-            { id: '2', winner: 'Pierre', loser: 'Sturgis', mov: 26 },
-            { id: '3', winner: 'Pierre', loser: 'Mitchell', mov: 40 },
-            { id: '4', winner: 'Pierre', loser: 'Douglas', mov: 78 },
-            { id: '5', winner: 'Pierre', loser: 'Brookings', mov: 22 },
-            { id: '6', winner: 'Pierre', loser: 'Spearfish', mov: 65 },
-            { id: '7', winner: 'Pierre', loser: 'Huron', mov: 31 },
-            { id: '8', winner: 'Pierre', loser: 'Tea', mov: 21 },
-            { id: '9', winner: 'Pierre', loser: 'Watertown', mov: 41 },
-            { id: '10', winner: 'Pierre', loser: 'Aberdeen', mov: 28 },
-            { id: '11', winner: 'Pierre', loser: 'Yankton', mov: 30 },
-            { id: '12', winner: 'Pierre', loser: 'Sturgis', mov: 36 },
-            { id: '13', winner: 'Sturgis', loser: 'Tea', mov: 7 },
-            { id: '14', winner: 'Sturgis', loser: 'Spearfish', mov: 21 },
-            { id: '15', winner: 'Sturgis', loser: 'Mitchell', mov: 28 },
-            { id: '16', winner: 'Sturgis', loser: 'Huron', mov: 6 },
-            { id: '17', winner: 'Sturgis', loser: 'Aberdeen', mov: 40 },
-            { id: '18', winner: 'Sturgis', loser: 'Douglas', mov: 72 },
-            { id: '19', winner: 'Yankton', loser: 'Huron', mov: 22 },
-            { id: '20', winner: 'Yankton', loser: 'Tea', mov: 17 },
-            { id: '21', winner: 'Yankton', loser: 'Douglas', mov: 1 },
-            { id: '22', winner: 'Yankton', loser: 'Brookings', mov: 21 },
-            { id: '23', winner: 'Yankton', loser: 'Spearfish', mov: 21 },
-            { id: '24', winner: 'Yankton', loser: 'Huron', mov: 7 },
-            { id: '25', winner: 'Yankton', loser: 'Sturgis', mov: 32 },
-            { id: '26', winner: 'Yankton', loser: 'Aberdeen', mov: 37 },
-            { id: '27', winner: 'Aberdeen', loser: 'Brookings', mov: 14 },
-            { id: '28', winner: 'Watertown', loser: 'Yankton', mov: 10 },
-            { id: '29', winner: 'Watertown', loser: 'Spearfish', mov: 21 },
-            { id: '30', winner: 'Watertown', loser: 'Huron', mov: 30 },
-            { id: '31', winner: 'Watertown', loser: 'Aberdeen', mov: 28 },
-            { id: '32', winner: 'Watertown', loser: 'Yankton', mov: 28 },
-            { id: '33', winner: 'Watertown', loser: 'Brookings', mov: 28 },
-            { id: '34', winner: 'Watertown', loser: 'Spearfish', mov: 6 },
-            { id: '35', winner: 'Tea', loser: 'Mitchell', mov: 20 },
-            { id: '36', winner: 'Tea', loser: 'Brookings', mov: 17 },
-            { id: '37', winner: 'Tea', loser: 'Sturgis', mov: 24 },
-            { id: '38', winner: 'Tea', loser: 'Watertown', mov: 7 },
-            { id: '39', winner: 'Tea', loser: 'Aberdeen', mov: 38 },
-            { id: '40', winner: 'Tea', loser: 'Huron', mov: 3 },
-            { id: '41', winner: 'Huron', loser: 'Mitchell', mov: 7 },
-            { id: '42', winner: 'Huron', loser: 'Aberdeen', mov: 5 },
-            { id: '43', winner: 'Huron', loser: 'Brookings', mov: 20 },
-            { id: '44', winner: 'Huron', loser: 'Douglas', mov: 60 },
-            { id: '45', winner: 'Spearfish', loser: 'Aberdeen', mov: 8 },
-            { id: '46', winner: 'Spearfish', loser: 'Brookings', mov: 7 },
-            { id: '47', winner: 'Spearfish', loser: 'Douglas', mov: 59 },
-            { id: '48', winner: 'Spearfish', loser: 'Mitchell', mov: 20 },
-            { id: '49', winner: 'Mitchell', loser: 'Watertown', mov: 1 },
-            { id: '50', winner: 'Mitchell', loser: 'Aberdeen', mov: 24 },
-            { id: '51', winner: 'Mitchell', loser: 'Douglas', mov: 69 },
-            { id: '52', winner: 'Mitchell', loser: 'Brookings', mov: 15 },
-        ];
-
-        // Helper to calculate saturation factor k
-        function getKFactor(gamesList) {
-            if (!gamesList || gamesList.length === 0) return 5;
-            const movs = gamesList.map(g => g.mov).sort((a, b) => a - b);
-            const idx95 = Math.floor(movs.length * 0.95);
-            const movSat = movs[idx95] || 24;
-            return Math.max(5, movSat / 1.832);
+      // ==========================================
+      // DAG Core State & Data
+      // ==========================================
+      let games = [];
+      let selectedMethod = 'm3';
+      let visNetworkInstance = null;
+      let previousRanks = {};
+      let lastCalculatedRanks = {};
+      // Graph Visualizer Controls State
+      let graphLayoutMode = 'free'; // 'UD', 'LR', or 'free'
+      let showBrokenEdges = true;
+      let selectedNodeId = null;
+      let currentGraphAnalysis = null;
+      // Default Sample Dataset
+      const PRESET_DEMO = [{
+          id: '1',
+          winner: 'Chicago',
+          loser: 'Indianapolis',
+          mov: 20
+        },
+        {
+          id: '2',
+          winner: 'Minnesota',
+          loser: 'Jacksonville',
+          mov: 3
+        },
+        {
+          id: '3',
+          winner: 'Indianapolis',
+          loser: 'Minnesota',
+          mov: 3
+        },
+        {
+          id: '4',
+          winner: 'Tennessee',
+          loser: 'Detroit',
+          mov: 3
+        },
+        {
+          id: '5',
+          winner: 'Indianapolis',
+          loser: 'Green Bay',
+          mov: 3
+        },
+        {
+          id: '6',
+          winner: 'Chicago',
+          loser: 'Jacksonville',
+          mov: 38
+        },
+        {
+          id: '7',
+          winner: 'Minnesota',
+          loser: 'Tennessee',
+          mov: 23
+        },
+        {
+          id: '8',
+          winner: 'Green Bay',
+          loser: 'Houston',
+          mov: 18
+        },
+        {
+          id: '9',
+          winner: 'Green Bay',
+          loser: 'Jacksonville',
+          mov: 9
+        },
+        {
+          id: '10',
+          winner: 'Chicago',
+          loser: 'Tennessee',
+          mov: 31
+        },
+        {
+          id: '11',
+          winner: 'Detroit',
+          loser: 'Jacksonville',
+          mov: 17
+        },
+        {
+          id: '12',
+          winner: 'Houston',
+          loser: 'Chicago',
+          mov: 7
+        },
+        {
+          id: '13',
+          winner: 'Houston',
+          loser: 'Detroit',
+          mov: 3
+        },
+        {
+          id: '14',
+          winner: 'Indianapolis',
+          loser: 'Detroit',
+          mov: 2
+        },
+        {
+          id: '15',
+          winner: 'Minnesota',
+          loser: 'Houston',
+          mov: 17
+        },
+        {
+          id: '16',
+          winner: 'Green Bay',
+          loser: 'Tennessee',
+          mov: 48
+        },
+      ];
+      // Helper to calculate saturation factor k
+      function getKFactor(gamesList) {
+        if (!gamesList || gamesList.length === 0) return 5;
+        const movs = gamesList.map(g => g.mov).sort((a, b) => a - b);
+        const idx95 = Math.floor(movs.length * 0.95);
+        const movSat = movs[idx95] || 24;
+        return Math.max(5, movSat / 1.832);
+      }
+      // Updated MOV Attenuation Function using getKFactor
+      function getAttenuatedMOV(mov, gamesList) {
+        if (!gamesList || gamesList.length === 0) return Math.min(mov, 20);
+        const k = getKFactor(gamesList);
+        return k * Math.tanh(mov / k);
+      }
+      // UI Toast Notification Helper (replaces alert)
+      function showNotification(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        let bg = 'bg-slate-900 border-slate-700 text-slate-200';
+        if (type === 'error') bg = 'bg-rose-950/90 border-rose-800 text-rose-200';
+        if (type === 'success') bg = 'bg-emerald-950/90 border-emerald-800 text-emerald-200';
+        toast.className = `pointer-events-auto px-4 py-2.5 rounded-lg border text-xs shadow-xl flex items-center gap-2 transition-all duration-300 transform translate-y-2 opacity-0 ${bg}`;
+        toast.innerHTML = `<span>${message}<\/span>`;
+        container.appendChild(toast);
+        requestAnimationFrame(() => {
+          toast.classList.remove('translate-y-2', 'opacity-0');
+        });
+        setTimeout(() => {
+          toast.classList.add('opacity-0', '-translate-y-2');
+          setTimeout(() => toast.remove(), 300);
+        }, 3000);
+      }
+      // Helper to reset network instance so auto-fit runs only when requested
+      function resetVisNetworkInstance() {
+        if (visNetworkInstance) {
+          visNetworkInstance.destroy();
+          visNetworkInstance = null;
         }
+      }
+      // ==========================================
+      // Initialization & Event Listeners
+      // ==========================================
+      document.addEventListener('DOMContentLoaded', () => {
+        games = JSON.parse(JSON.stringify(PRESET_DEMO));
+        setupEventListeners();
+        updateApp();
+      });
 
-        // Updated MOV Attenuation Function using getKFactor
-        function getAttenuatedMOV(mov, gamesList) {
-            if (!gamesList || gamesList.length === 0) return Math.min(mov, 20);
-            const k = getKFactor(gamesList);
-            return k * Math.tanh(mov / k);
+      function generateUniqueID() {
+        if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+          return crypto.randomUUID();
         }
+        return 'id_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9);
+      }
 
-        // UI Toast Notification Helper (replaces alert)
-        function showNotification(message, type = 'info') {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            
-            let bg = 'bg-slate-900 border-slate-700 text-slate-200';
-            if (type === 'error') bg = 'bg-rose-950/90 border-rose-800 text-rose-200';
-            if (type === 'success') bg = 'bg-emerald-950/90 border-emerald-800 text-emerald-200';
-
-            toast.className = `pointer-events-auto px-4 py-2.5 rounded-lg border text-xs shadow-xl flex items-center gap-2 transition-all duration-300 transform translate-y-2 opacity-0 ${bg}`;
-            toast.innerHTML = `<span>${message}</span>`;
-            
-            container.appendChild(toast);
-            
-            requestAnimationFrame(() => {
-                toast.classList.remove('translate-y-2', 'opacity-0');
-            });
-
-            setTimeout(() => {
-                toast.classList.add('opacity-0', '-translate-y-2');
-                setTimeout(() => toast.remove(), 300);
-            }, 3000);
-        }
-
-        // Helper to reset network instance so auto-fit runs only when requested
-        function resetVisNetworkInstance() {
-            if (visNetworkInstance) {
-                visNetworkInstance.destroy();
-                visNetworkInstance = null;
-            }
-        }
-
-        // ==========================================
-        // Initialization & Event Listeners
-        // ==========================================
-        document.addEventListener('DOMContentLoaded', () => {
-            games = JSON.parse(JSON.stringify(PRESET_11AA));
-            setupEventListeners();
+      function setupEventListeners() {
+        // Game submission form
+        document.getElementById('game-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const w = document.getElementById('winner-input').value.trim();
+          const l = document.getElementById('loser-input').value.trim();
+          const mov = parseInt(document.getElementById('mov-input').value, 10);
+          if (!w || !l || w.toLowerCase() === l.toLowerCase()) {
+            showNotification('Please enter two distinct teams.', 'error');
+            return;
+          }
+          snapshotCurrentRanks();
+          games.push({
+            id: generateUniqueID(),
+            winner: w,
+            loser: l,
+            mov: Math.max(1, mov || 1)
+          });
+          document.getElementById('winner-input').value = '';
+          document.getElementById('loser-input').value = '';
+          document.getElementById('mov-input').value = '7';
+          updateApp();
+        });
+        // Loop breaking radio selectors
+        document.querySelectorAll('input[name="loop-method"]').forEach(radio => {
+          radio.addEventListener('change', (e) => {
+            snapshotCurrentRanks();
+            selectedMethod = e.target.value;
             updateApp();
+          });
+        });
+        // Graph visualizer layout & display controls
+        document.getElementById('graph-layout-ud').addEventListener('click', () => setGraphLayout('UD'));
+        document.getElementById('graph-layout-lr').addEventListener('click', () => setGraphLayout('LR'));
+        document.getElementById('graph-layout-free').addEventListener('click', () => setGraphLayout('free'));
+        document.getElementById('graph-toggle-broken').addEventListener('click', toggleBrokenEdges);
+        document.getElementById('btn-center-graph').addEventListener('click', () => {
+          if (visNetworkInstance) visNetworkInstance.fit({
+            animation: {
+              duration: 500
+            }
+          });
+        });
+        // Preset Buttons
+        document.getElementById('preset-demo').addEventListener('click', () => {
+          games = JSON.parse(JSON.stringify(PRESET_DEMO));
+          previousRanks = {};
+          selectedNodeId = null;
+          resetVisNetworkInstance();
+          updateApp();
+        });
+        document.getElementById('preset-clear').addEventListener('click', () => {
+          games = [];
+          previousRanks = {};
+          selectedNodeId = null;
+          resetVisNetworkInstance();
+          updateApp();
+        });
+        // Reset Graph Layout (Preserves team rank changes)
+        document.getElementById('btn-reset-layout').addEventListener('click', () => {
+          selectedNodeId = null;
+          resetVisNetworkInstance();
+          if (currentGraphAnalysis) {
+            renderGraphSVG(currentGraphAnalysis);
+            renderRankingsTable(currentGraphAnalysis);
+          }
+          if (visNetworkInstance) {
+            visNetworkInstance.fit({
+              animation: {
+                duration: 500
+              }
+            });
+          }
+        });
+        // CSV Export Handler
+        document.getElementById('btn-export-csv').addEventListener('click', exportGamesToCSV);
+        // CSV Modal & Import Handlers
+        setupCSVModalHandlers();
+        // Guide Modal handlers
+        const guideModal = document.getElementById('guide-modal');
+        document.getElementById('btn-open-guide').addEventListener('click', () => guideModal.classList.remove('hidden'));
+        document.getElementById('btn-close-guide').addEventListener('click', () => guideModal.classList.add('hidden'));
+        guideModal.addEventListener('click', (e) => {
+          if (e.target === guideModal) guideModal.classList.add('hidden');
+        });
+      }
+
+      function snapshotCurrentRanks() {
+        previousRanks = {
+          ...lastCalculatedRanks
+        };
+      }
+      // Global handler to select team in graph from ranking table row click
+      window.selectTeamInGraph = function(team) {
+        selectedNodeId = (selectedNodeId === team) ? null : team;
+        let currentScale = visNetworkInstance ? visNetworkInstance.getScale() : null;
+        if (currentGraphAnalysis) {
+          renderGraphSVG(currentGraphAnalysis);
+          renderRankingsTable(currentGraphAnalysis);
+        }
+        if (selectedNodeId && visNetworkInstance) {
+          try {
+            visNetworkInstance.focus(selectedNodeId, {
+              scale: currentScale || visNetworkInstance.getScale(),
+              animation: {
+                duration: 400,
+                easingFunction: 'easeInOutQuad'
+              }
+            });
+          } catch (e) {}
+        }
+      };
+
+      function setGraphLayout(mode) {
+        graphLayoutMode = mode;
+        const btnUd = document.getElementById('graph-layout-ud');
+        const btnLr = document.getElementById('graph-layout-lr');
+        const btnFree = document.getElementById('graph-layout-free');
+        [btnUd, btnLr, btnFree].forEach(btn => {
+          btn.className = "px-2.5 py-1 text-[11px] font-medium rounded transition text-slate-400 hover:text-white";
+        });
+        if (mode === 'UD') btnUd.className = "px-2.5 py-1 text-[11px] font-medium rounded transition bg-brand-600 text-white";
+        if (mode === 'LR') btnLr.className = "px-2.5 py-1 text-[11px] font-medium rounded transition bg-brand-600 text-white";
+        if (mode === 'free') btnFree.className = "px-2.5 py-1 text-[11px] font-medium rounded transition bg-brand-600 text-white";
+        resetVisNetworkInstance();
+        if (currentGraphAnalysis) {
+          renderGraphSVG(currentGraphAnalysis);
+        }
+      }
+
+      function toggleBrokenEdges() {
+        showBrokenEdges = !showBrokenEdges;
+        const label = document.getElementById('toggle-broken-label');
+        const btn = document.getElementById('graph-toggle-broken');
+        if (showBrokenEdges) {
+          label.textContent = "Broken Arcs (On)";
+          btn.className = "px-2.5 py-1 text-[11px] font-medium bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-lg transition flex items-center gap-1.5";
+        } else {
+          label.textContent = "Broken Arcs (Off)";
+          btn.className = "px-2.5 py-1 text-[11px] font-medium bg-rose-950/60 hover:bg-rose-900/60 text-rose-300 border border-rose-800/60 rounded-lg transition flex items-center gap-1.5";
+        }
+        if (currentGraphAnalysis) {
+          renderGraphSVG(currentGraphAnalysis);
+        }
+      }
+      // CSV Import/Export Modal Logic
+      function setupCSVModalHandlers() {
+        const csvModal = document.getElementById('csv-modal');
+        const dropzone = document.getElementById('csv-dropzone');
+        const fileInput = document.getElementById('csv-file-input');
+        const statusDiv = document.getElementById('csv-import-status');
+        document.getElementById('btn-open-csv').addEventListener('click', () => {
+          statusDiv.classList.add('hidden');
+          document.getElementById('csv-paste-input').value = '';
+          fileInput.value = '';
+          csvModal.classList.remove('hidden');
+        });
+        const closeCSVModal = () => csvModal.classList.add('hidden');
+        document.getElementById('btn-close-csv').addEventListener('click', closeCSVModal);
+        document.getElementById('btn-cancel-csv').addEventListener('click', closeCSVModal);
+        csvModal.addEventListener('click', (e) => {
+          if (e.target === csvModal) closeCSVModal();
+        });
+        dropzone.addEventListener('click', () => fileInput.click());
+        dropzone.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          dropzone.classList.add('border-emerald-500', 'bg-slate-900');
+        });
+        dropzone.addEventListener('dragleave', () => {
+          dropzone.classList.remove('border-emerald-500', 'bg-slate-900');
+        });
+        dropzone.addEventListener('drop', (e) => {
+          e.preventDefault();
+          dropzone.classList.remove('border-emerald-500', 'bg-slate-900');
+          if (e.dataTransfer.files.length > 0) {
+            fileInput.files = e.dataTransfer.files;
+            readSelectedCSVFile(fileInput.files[0]);
+          }
+        });
+        fileInput.addEventListener('change', (e) => {
+          if (e.target.files.length > 0) {
+            readSelectedCSVFile(e.target.files[0]);
+          }
         });
 
-        function generateUniqueID() {
-            if (typeof crypto !== 'undefined' && crypto.randomUUID) {
-                return crypto.randomUUID();
-            }
-            return 'id_' + Date.now() + '_' + Math.random().toString(36).substring(2, 9);
+        function readSelectedCSVFile(file) {
+          const reader = new FileReader();
+          reader.onload = function(evt) {
+            document.getElementById('csv-paste-input').value = evt.target.result;
+          };
+          reader.readAsText(file);
         }
+        document.getElementById('btn-confirm-import').addEventListener('click', () => {
+          const text = document.getElementById('csv-paste-input').value;
+          if (!text.trim()) {
+            showCSVStatus('Please select a file or paste CSV text first.', 'error');
+            return;
+          }
+          const parsed = parseCSVMatchText(text);
+          if (parsed.error) {
+            showCSVStatus(parsed.error, 'error');
+            return;
+          }
+          if (parsed.games.length === 0) {
+            showCSVStatus('No valid match rows were found in the CSV input.', 'error');
+            return;
+          }
+          const importMode = document.querySelector('input[name="import-mode"]:checked').value;
+          if (importMode === 'replace') {
+            previousRanks = {};
+            games = parsed.games;
+          } else {
+            snapshotCurrentRanks();
+            games = games.concat(parsed.games);
+          }
+          resetVisNetworkInstance();
+          updateApp();
+          closeCSVModal();
+          showNotification(`Successfully imported ${parsed.games.length} matches!`, 'success');
+        });
 
-        function setupEventListeners() {
-            // Game submission form
-            document.getElementById('game-form').addEventListener('submit', (e) => {
-                e.preventDefault();
-                const w = document.getElementById('winner-input').value.trim();
-                const l = document.getElementById('loser-input').value.trim();
-                const mov = parseInt(document.getElementById('mov-input').value, 10);
-
-                if (!w || !l || w.toLowerCase() === l.toLowerCase()) {
-                    showNotification('Please enter two distinct teams.', 'error');
-                    return;
-                }
-
-                snapshotCurrentRanks();
-
-                games.push({
-                    id: generateUniqueID(),
-                    winner: w,
-                    loser: l,
-                    mov: Math.max(1, mov || 1)
-                });
-
-                document.getElementById('winner-input').value = '';
-                document.getElementById('loser-input').value = '';
-                document.getElementById('mov-input').value = '7';
-
-                updateApp();
-            });
-
-            // Loop breaking radio selectors
-            document.querySelectorAll('input[name="loop-method"]').forEach(radio => {
-                radio.addEventListener('change', (e) => {
-                    snapshotCurrentRanks();
-                    selectedMethod = e.target.value;
-                    updateApp();
-                });
-            });
-
-            // Graph visualizer layout & display controls
-            document.getElementById('graph-layout-ud').addEventListener('click', () => setGraphLayout('UD'));
-            document.getElementById('graph-layout-lr').addEventListener('click', () => setGraphLayout('LR'));
-            document.getElementById('graph-layout-free').addEventListener('click', () => setGraphLayout('free'));
-            document.getElementById('graph-toggle-broken').addEventListener('click', toggleBrokenEdges);
-            document.getElementById('btn-center-graph').addEventListener('click', () => {
-                if (visNetworkInstance) visNetworkInstance.fit({ animation: { duration: 500 } });
-            });
-
-            // Preset Buttons
-            document.getElementById('preset-11AA').addEventListener('click', () => {
-                games = JSON.parse(JSON.stringify(PRESET_11AA));
-                previousRanks = {};
-                selectedNodeId = null;
-                resetVisNetworkInstance();
-                updateApp();
-            });
-
-            document.getElementById('preset-clear').addEventListener('click', () => {
-                games = [];
-                previousRanks = {};
-                selectedNodeId = null;
-                resetVisNetworkInstance();
-                updateApp();
-            });
-
-            // Reset Graph Layout (Preserves team rank changes)
-            document.getElementById('btn-reset-layout').addEventListener('click', () => {
-                selectedNodeId = null;
-                resetVisNetworkInstance();
-                if (currentGraphAnalysis) {
-                    renderGraphSVG(currentGraphAnalysis);
-                    renderRankingsTable(currentGraphAnalysis);
-                }
-                if (visNetworkInstance) {
-                    visNetworkInstance.fit({ animation: { duration: 500 } });
-                }
-            });
-
-            // CSV Export Handler
-            document.getElementById('btn-export-csv').addEventListener('click', exportGamesToCSV);
-
-            // CSV Modal & Import Handlers
-            setupCSVModalHandlers();
-
-            // Guide Modal handlers
-            const guideModal = document.getElementById('guide-modal');
-            document.getElementById('btn-open-guide').addEventListener('click', () => guideModal.classList.remove('hidden'));
-            document.getElementById('btn-close-guide').addEventListener('click', () => guideModal.classList.add('hidden'));
-            guideModal.addEventListener('click', (e) => {
-                if (e.target === guideModal) guideModal.classList.add('hidden');
-            });
+        function showCSVStatus(msg, type) {
+          statusDiv.classList.remove('hidden', 'bg-rose-950/50', 'text-rose-300', 'border-rose-800', 'bg-emerald-950/50', 'text-emerald-300', 'border-emerald-800');
+          if (type === 'error') {
+            statusDiv.classList.add('bg-rose-950/50', 'text-rose-300', 'border', 'border-rose-800');
+          } else {
+            statusDiv.classList.add('bg-emerald-950/50', 'text-emerald-300', 'border', 'border-emerald-800');
+          }
+          statusDiv.innerHTML = msg;
         }
+      }
 
-        function snapshotCurrentRanks() {
-            previousRanks = { ...lastCalculatedRanks };
-        }
-
-        // Global handler to select team in graph from ranking table row click
-        window.selectTeamInGraph = function(team) {
-            selectedNodeId = (selectedNodeId === team) ? null : team;
-            let currentScale = visNetworkInstance ? visNetworkInstance.getScale() : null;
-            if (currentGraphAnalysis) {
-                renderGraphSVG(currentGraphAnalysis);
-                renderRankingsTable(currentGraphAnalysis);
-            }
-            if (selectedNodeId && visNetworkInstance) {
-                try {
-                    visNetworkInstance.focus(selectedNodeId, {
-                        scale: currentScale || visNetworkInstance.getScale(),
-                        animation: { duration: 400, easingFunction: 'easeInOutQuad' }
-                    });
-                } catch(e) {}
-            }
+      function parseCSVMatchText(csvText) {
+        const lines = csvText.split(/\r?\n/);
+        const importedGames = [];
+        let skippedCount = 0;
+        lines.forEach((line, index) => {
+          const trimmed = line.trim();
+          if (!trimmed) return;
+          const cols = trimmed.split(',').map(c => c.trim().replace(/^["']|["']$/g, ''));
+          if (cols.length < 3) {
+            skippedCount++;
+            return;
+          }
+          const winner = cols[0];
+          const loser = cols[1];
+          const movVal = parseInt(cols[2], 10);
+          if (index === 0 && (winner.toLowerCase() === 'winner' || loser.toLowerCase() === 'loser')) {
+            return;
+          }
+          if (winner && loser && !isNaN(movVal) && winner.toLowerCase() !== loser.toLowerCase()) {
+            importedGames.push({
+              id: generateUniqueID(),
+              winner: winner,
+              loser: loser,
+              mov: Math.max(1, movVal)
+            });
+          } else {
+            skippedCount++;
+          }
+        });
+        return {
+          games: importedGames,
+          skipped: skippedCount
         };
+      }
 
-        function setGraphLayout(mode) {
-            graphLayoutMode = mode;
-            const btnUd = document.getElementById('graph-layout-ud');
-            const btnLr = document.getElementById('graph-layout-lr');
-            const btnFree = document.getElementById('graph-layout-free');
-
-            [btnUd, btnLr, btnFree].forEach(btn => {
-                btn.className = "px-2.5 py-1 text-[11px] font-medium rounded transition text-slate-400 hover:text-white";
-            });
-
-            if (mode === 'UD') btnUd.className = "px-2.5 py-1 text-[11px] font-medium rounded transition bg-brand-600 text-white";
-            if (mode === 'LR') btnLr.className = "px-2.5 py-1 text-[11px] font-medium rounded transition bg-brand-600 text-white";
-            if (mode === 'free') btnFree.className = "px-2.5 py-1 text-[11px] font-medium rounded transition bg-brand-600 text-white";
-
-            resetVisNetworkInstance();
-            if (currentGraphAnalysis) {
-                renderGraphSVG(currentGraphAnalysis);
-            }
+      function exportGamesToCSV() {
+        if (games.length === 0) {
+          showNotification('No game results available to export.', 'error');
+          return;
         }
+        let csvContent = 'Winner,Loser,MarginOfVictory\n';
+        games.forEach(g => {
+          const w = g.winner.includes(',') ? `"${g.winner}"` : g.winner;
+          const l = g.loser.includes(',') ? `"${g.loser}"` : g.loser;
+          csvContent += `${w},${l},${g.mov}\n`;
+        });
+        const blob = new Blob([csvContent], {
+          type: 'text/csv;charset=utf-8;'
+        });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.setAttribute('href', url);
+        link.setAttribute('download', `DAG_matches_${Date.now()}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      }
+      // Main Refresh pipeline
+      function updateApp() {
+        updateTeamsDatalist();
+        renderGameHistoryTable();
+        const graphAnalysis = processBeatGraph(games, selectedMethod);
+        currentGraphAnalysis = graphAnalysis;
+        renderGraphSVG(graphAnalysis);
+        renderRankingsTable(graphAnalysis);
+        renderCycleLog(graphAnalysis);
+      }
 
-        function toggleBrokenEdges() {
-            showBrokenEdges = !showBrokenEdges;
-            const label = document.getElementById('toggle-broken-label');
-            const btn = document.getElementById('graph-toggle-broken');
+      function updateTeamsDatalist() {
+        const teams = new Set();
+        games.forEach(g => {
+          teams.add(g.winner);
+          teams.add(g.loser);
+        });
+        const datalist = document.getElementById('teams-list');
+        datalist.innerHTML = Array.from(teams).map(t => `<option value="${t}">`).join('');
+      }
 
-            if (showBrokenEdges) {
-                label.textContent = "Broken Arcs (On)";
-                btn.className = "px-2.5 py-1 text-[11px] font-medium bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-lg transition flex items-center gap-1.5";
-            } else {
-                label.textContent = "Broken Arcs (Off)";
-                btn.className = "px-2.5 py-1 text-[11px] font-medium bg-rose-950/60 hover:bg-rose-900/60 text-rose-300 border border-rose-800/60 rounded-lg transition flex items-center gap-1.5";
-            }
-
-            if (currentGraphAnalysis) {
-                renderGraphSVG(currentGraphAnalysis);
-            }
+      function renderGameHistoryTable() {
+        const tbody = document.getElementById('game-list');
+        document.getElementById('game-count').textContent = games.length;
+        if (games.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-500 text-xs">No game data recorded yet.<\/td><\/tr>`;
+          return;
         }
-
-        // CSV Import/Export Modal Logic
-        function setupCSVModalHandlers() {
-            const csvModal = document.getElementById('csv-modal');
-            const dropzone = document.getElementById('csv-dropzone');
-            const fileInput = document.getElementById('csv-file-input');
-            const statusDiv = document.getElementById('csv-import-status');
-
-            document.getElementById('btn-open-csv').addEventListener('click', () => {
-                statusDiv.classList.add('hidden');
-                document.getElementById('csv-paste-input').value = '';
-                fileInput.value = '';
-                csvModal.classList.remove('hidden');
-            });
-
-            const closeCSVModal = () => csvModal.classList.add('hidden');
-            document.getElementById('btn-close-csv').addEventListener('click', closeCSVModal);
-            document.getElementById('btn-cancel-csv').addEventListener('click', closeCSVModal);
-
-            csvModal.addEventListener('click', (e) => {
-                if (e.target === csvModal) closeCSVModal();
-            });
-
-            dropzone.addEventListener('click', () => fileInput.click());
-
-            dropzone.addEventListener('dragover', (e) => {
-                e.preventDefault();
-                dropzone.classList.add('border-emerald-500', 'bg-slate-900');
-            });
-
-            dropzone.addEventListener('dragleave', () => {
-                dropzone.classList.remove('border-emerald-500', 'bg-slate-900');
-            });
-
-            dropzone.addEventListener('drop', (e) => {
-                e.preventDefault();
-                dropzone.classList.remove('border-emerald-500', 'bg-slate-900');
-                if (e.dataTransfer.files.length > 0) {
-                    fileInput.files = e.dataTransfer.files;
-                    readSelectedCSVFile(fileInput.files[0]);
-                }
-            });
-
-            fileInput.addEventListener('change', (e) => {
-                if (e.target.files.length > 0) {
-                    readSelectedCSVFile(e.target.files[0]);
-                }
-            });
-
-            function readSelectedCSVFile(file) {
-                const reader = new FileReader();
-                reader.onload = function(evt) {
-                    document.getElementById('csv-paste-input').value = evt.target.result;
-                };
-                reader.readAsText(file);
-            }
-
-            document.getElementById('btn-confirm-import').addEventListener('click', () => {
-                const text = document.getElementById('csv-paste-input').value;
-                if (!text.trim()) {
-                    showCSVStatus('Please select a file or paste CSV text first.', 'error');
-                    return;
-                }
-
-                const parsed = parseCSVMatchText(text);
-
-                if (parsed.error) {
-                    showCSVStatus(parsed.error, 'error');
-                    return;
-                }
-
-                if (parsed.games.length === 0) {
-                    showCSVStatus('No valid match rows were found in the CSV input.', 'error');
-                    return;
-                }
-
-                const importMode = document.querySelector('input[name="import-mode"]:checked').value;
-                if (importMode === 'replace') {
-                    previousRanks = {};
-                    games = parsed.games;
-                } else {
-                    snapshotCurrentRanks();
-                    games = games.concat(parsed.games);
-                }
-
-                resetVisNetworkInstance();
-                updateApp();
-                closeCSVModal();
-                showNotification(`Successfully imported ${parsed.games.length} matches!`, 'success');
-            });
-
-            function showCSVStatus(msg, type) {
-                statusDiv.classList.remove('hidden', 'bg-rose-950/50', 'text-rose-300', 'border-rose-800', 'bg-emerald-950/50', 'text-emerald-300', 'border-emerald-800');
-                if (type === 'error') {
-                    statusDiv.classList.add('bg-rose-950/50', 'text-rose-300', 'border', 'border-rose-800');
-                } else {
-                    statusDiv.classList.add('bg-emerald-950/50', 'text-emerald-300', 'border', 'border-emerald-800');
-                }
-                statusDiv.innerHTML = msg;
-            }
-        }
-
-        function parseCSVMatchText(csvText) {
-            const lines = csvText.split(/\r?\n/);
-            const importedGames = [];
-            let skippedCount = 0;
-
-            lines.forEach((line, index) => {
-                const trimmed = line.trim();
-                if (!trimmed) return;
-
-                const cols = trimmed.split(',').map(c => c.trim().replace(/^["']|["']$/g, ''));
-                if (cols.length < 3) {
-                    skippedCount++;
-                    return;
-                }
-
-                const winner = cols[0];
-                const loser = cols[1];
-                const movVal = parseInt(cols[2], 10);
-
-                if (index === 0 && (winner.toLowerCase() === 'winner' || loser.toLowerCase() === 'loser')) {
-                    return;
-                }
-
-                if (winner && loser && !isNaN(movVal) && winner.toLowerCase() !== loser.toLowerCase()) {
-                    importedGames.push({
-                        id: generateUniqueID(),
-                        winner: winner,
-                        loser: loser,
-                        mov: Math.max(1, movVal)
-                    });
-                } else {
-                    skippedCount++;
-                }
-            });
-
-            return { games: importedGames, skipped: skippedCount };
-        }
-
-        function exportGamesToCSV() {
-            if (games.length === 0) {
-                showNotification('No game results available to export.', 'error');
-                return;
-            }
-
-            let csvContent = 'Winner,Loser,MarginOfVictory\n';
-            games.forEach(g => {
-                const w = g.winner.includes(',') ? `"${g.winner}"` : g.winner;
-                const l = g.loser.includes(',') ? `"${g.loser}"` : g.loser;
-                csvContent += `${w},${l},${g.mov}\n`;
-            });
-
-            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement('a');
-            link.setAttribute('href', url);
-            link.setAttribute('download', `DAG_matches_${Date.now()}.csv`);
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-        }
-
-        // Main Refresh pipeline
-        function updateApp() {
-            updateTeamsDatalist();
-            renderGameHistoryTable();
-
-            const graphAnalysis = processBeatGraph(games, selectedMethod);
-            currentGraphAnalysis = graphAnalysis;
-
-            renderGraphSVG(graphAnalysis);
-            renderRankingsTable(graphAnalysis);
-            renderCycleLog(graphAnalysis);
-            renderAlphaBadge(graphAnalysis);
-        }
-
-        function updateTeamsDatalist() {
-            const teams = new Set();
-            games.forEach(g => { teams.add(g.winner); teams.add(g.loser); });
-            const datalist = document.getElementById('teams-list');
-            datalist.innerHTML = Array.from(teams).map(t => `<option value="${t}">`).join('');
-        }
-
-        function renderGameHistoryTable() {
-            const tbody = document.getElementById('game-list');
-            document.getElementById('game-count').textContent = games.length;
-
-            if (games.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="4" class="py-6 text-center text-slate-500 text-xs">No game data recorded yet.</td></tr>`;
-                return;
-            }
-
-            tbody.innerHTML = games.map((g) => `
+        tbody.innerHTML = games.map((g) => `
                 <tr class="hover:bg-slate-900/80">
-                    <td class="py-2 px-3 font-semibold text-emerald-400">${escapeHtml(g.winner)}</td>
-                    <td class="py-2 px-3 text-slate-300">${escapeHtml(g.loser)}</td>
-                    <td class="py-2 px-3 text-center text-slate-400">+${g.mov}</td>
+                    <td class="py-2 px-3 font-semibold text-emerald-400">${escapeHtml(g.winner)}<\/td>
+                    <td class="py-2 px-3 text-slate-300">${escapeHtml(g.loser)}<\/td>
+                    <td class="py-2 px-3 text-center text-slate-400">+${g.mov}<\/td>
                     <td class="py-2 px-2 text-right">
                         <button onclick="deleteGame('${g.id}')" class="text-slate-500 hover:text-rose-400 transition p-1" title="Delete Match">
-                            <i class="fa-solid fa-trash-can"></i>
-                        </button>
-                    </td>
-                </tr>
+                            <i class="fa-solid fa-trash-can"><\/i>
+                        <\/button>
+                    <\/td>
+                <\/tr>
             `).join('');
-        }
-
-        window.deleteGame = function(id) {
-            snapshotCurrentRanks();
-            games = games.filter(g => g.id !== id);
-            updateApp();
-        };
-
-        // ==========================================
-        // Graph Algorithms & Loop Breaking
-        // ==========================================
-        function processBeatGraph(rawGames, method) {
-            const teamsSet = new Set();
-            rawGames.forEach(g => { teamsSet.add(g.winner); teamsSet.add(g.loser); });
-            const teams = Array.from(teamsSet);
-
-            let edges = rawGames.map(g => ({
-                id: g.id,
-                winner: g.winner,
-                loser: g.loser,
-                mov: g.mov,
-                attenuatedMov: getAttenuatedMOV(g.mov, rawGames),
-                active: true,
-                reason: ''
-            }));
-
-            let cycleLogs = [];
-            let loopsDetectedCount = 0;
-
-            if (method === 'm1') {
-                let cycleFound = true;
-                let iterations = 0;
-                const maxIterations = 500;
-
-                while (cycleFound && iterations < maxIterations) {
-                    iterations++;
-                    const activeEdges = edges.filter(e => e.active);
-                    const shortestCycle = findShortestCycle(teams, activeEdges);
-
-                    if (shortestCycle && shortestCycle.length > 0) {
-                        loopsDetectedCount++;
-                        const cycleStr = shortestCycle.join(' → ') + ' → ' + shortestCycle[0];
-                        const severedNames = [];
-
-                        for (let i = 0; i < shortestCycle.length; i++) {
-                            const u = shortestCycle[i];
-                            const v = shortestCycle[(i + 1) % shortestCycle.length];
-                            const eToBreak = activeEdges.find(e => e.winner === u && e.loser === v);
-                            if (eToBreak) {
-                                eToBreak.active = false;
-                                eToBreak.reason = `Broken (Method 3: Shortest Loop member)`;
-                                severedNames.push(`${u}→${v}`);
-                            }
-                        }
-                        cycleLogs.push(`Shortest cycle detected (${shortestCycle.length} nodes): [${cycleStr}]. Severed all loop edges: <strong>${severedNames.join(', ')}</strong>`);
-                    } else {
-                        cycleFound = false;
-                    }
-                }
-            } else if (method === 'm2' || method === 'm3') {
-                const isWeighted = (method === 'm3');
-                const fasResult = solveMinimumFeedbackArcSet(teams, edges, isWeighted);
-
-                if (fasResult.removedEdges.length > 0) {
-                    loopsDetectedCount = fasResult.removedEdges.length;
-                    fasResult.removedEdges.forEach(e => {
-                        e.active = false;
-                        if (isWeighted) {
-                            e.reason = `Broken (Method 2: Weighted Minimum FAS - Attenuated MOV ${e.attenuatedMov.toFixed(2)})`;
-                        } else {
-                            e.reason = `Broken (Method 1: Minimum FAS Edge)`;
-                        }
-                    });
-
-                    const kVal = getKFactor(rawGames);
-                    const costLabel = isWeighted 
-                        ? `Total Weight (Attenuated MOV) = ${fasResult.totalCost.toFixed(2)}, k = ${kVal.toFixed(2)}` 
-                        : `Total Edges Removed = ${fasResult.totalCost}`;
-
-                    cycleLogs.push(`Minimum Feedback Arc Set resolved cycles. <strong>${fasResult.removedEdges.length} edge(s) severed</strong> (${costLabel}).`);
-                    
-                    fasResult.removedEdges.forEach(e => {
-                        cycleLogs.push(`Severed Arc: <strong>${e.winner} → ${e.loser}</strong> (Raw MOV: ${e.mov}, Attenuated: ${e.attenuatedMov.toFixed(2)})`);
-                    });
-                }
-            }
-
+      }
+      window.deleteGame = function(id) {
+        snapshotCurrentRanks();
+        games = games.filter(g => g.id !== id);
+        updateApp();
+      };
+      // ==========================================
+      // Graph Algorithms & Loop Breaking
+      // ==========================================
+      function processBeatGraph(rawGames, method) {
+        const teamsSet = new Set();
+        rawGames.forEach(g => {
+          teamsSet.add(g.winner);
+          teamsSet.add(g.loser);
+        });
+        const teams = Array.from(teamsSet);
+        let edges = rawGames.map(g => ({
+          id: g.id,
+          winner: g.winner,
+          loser: g.loser,
+          mov: g.mov,
+          attenuatedMov: getAttenuatedMOV(g.mov, rawGames),
+          active: true,
+          reason: ''
+        }));
+        let cycleLogs = [];
+        let loopsDetectedCount = 0;
+        if (method === 'm1') {
+          let cycleFound = true;
+          let iterations = 0;
+          const maxIterations = 500;
+          while (cycleFound && iterations < maxIterations) {
+            iterations++;
             const activeEdges = edges.filter(e => e.active);
-            const tiers = computeTopologicalTiers(teams, activeEdges);
-            const stats = computeTeamStats(teams, rawGames, activeEdges);
-
-            return {
-                teams,
-                edges,
-                activeEdges,
-                tiers,
-                stats,
-                cycleLogs,
-                hasCycles: loopsDetectedCount > 0
-            };
-        }
-
-        // Minimum Feedback Arc Set Solver (DP over Subsets + SCC Decomposition)
-        function solveMinimumFeedbackArcSet(teams, edges, isWeighted) {
-            if (teams.length === 0 || edges.length === 0) {
-                return { removedEdges: [], totalCost: 0 };
+            const shortestCycle = findShortestCycle(teams, activeEdges);
+            if (shortestCycle && shortestCycle.length > 0) {
+              loopsDetectedCount++;
+              const cycleStr = shortestCycle.join(' → ') + ' → ' + shortestCycle[0];
+              const severedNames = [];
+              for (let i = 0; i < shortestCycle.length; i++) {
+                const u = shortestCycle[i];
+                const v = shortestCycle[(i + 1) % shortestCycle.length];
+                const eToBreak = activeEdges.find(e => e.winner === u && e.loser === v);
+                if (eToBreak) {
+                  eToBreak.active = false;
+                  eToBreak.reason = `Broken (Method 3: Shortest Loop member)`;
+                  severedNames.push(`${u}→${v}`);
+                }
+              }
+              cycleLogs.push(`Shortest cycle detected (${shortestCycle.length} nodes): [${cycleStr}]. Severed all loop edges: <strong>${severedNames.join(', ')}<\/strong>`);
+            } else {
+              cycleFound = false;
             }
-
-            const sccs = findSCCsIterative(teams, edges);
-            const removedEdges = [];
-            let totalCost = 0;
-
-            for (const scc of sccs) {
-                if (scc.length <= 1) continue;
-
-                const sccSet = new Set(scc);
-                const subEdges = edges.filter(e => sccSet.has(e.winner) && sccSet.has(e.loser));
-                
-                if (!hasCyclesInEdges(scc, subEdges)) continue;
-
-                const res = solveMFASForComponent(scc, subEdges, isWeighted);
-                removedEdges.push(...res.removedEdges);
-                totalCost += res.cost;
-            }
-
-            return { removedEdges, totalCost };
+          }
+        } else if (method === 'm2' || method === 'm3') {
+          const isWeighted = (method === 'm3');
+          const fasResult = solveMinimumFeedbackArcSet(teams, edges, isWeighted);
+          if (fasResult.removedEdges.length > 0) {
+            loopsDetectedCount = fasResult.removedEdges.length;
+            fasResult.removedEdges.forEach(e => {
+              e.active = false;
+              if (isWeighted) {
+                e.reason = `Broken (Method 2: Weighted Minimum FAS - Attenuated MOV ${e.attenuatedMov.toFixed(2)})`;
+              } else {
+                e.reason = `Broken (Method 1: Minimum FAS Edge)`;
+              }
+            });
+            const kVal = getKFactor(rawGames);
+            const costLabel = isWeighted ?
+              `Total Weight (Attenuated MOV) = ${fasResult.totalCost.toFixed(2)}, k = ${kVal.toFixed(2)}` :
+              `Total Edges Removed = ${fasResult.totalCost}`;
+            cycleLogs.push(`Minimum Feedback Arc Set resolved cycles. <strong>${fasResult.removedEdges.length} edge(s) severed<\/strong> (${costLabel}).`);
+            fasResult.removedEdges.forEach(e => {
+              cycleLogs.push(`Severed Arc: <strong>${e.winner} → ${e.loser}<\/strong> (Raw MOV: ${e.mov}, Attenuated: ${e.attenuatedMov.toFixed(2)})`);
+            });
+          }
         }
-
-        function solveMFASForComponent(nodes, componentEdges, isWeighted) {
-            const n = nodes.length;
-            if (n <= 18) {
-                return solveMFASTviaDP(nodes, componentEdges, isWeighted);
-            }
-            return solveMFASGreedy(nodes, componentEdges, isWeighted);
+        const activeEdges = edges.filter(e => e.active);
+        const tiers = computeTopologicalTiers(teams, activeEdges);
+        const stats = computeTeamStats(teams, rawGames, activeEdges);
+        return {
+          teams,
+          edges,
+          activeEdges,
+          tiers,
+          stats,
+          cycleLogs,
+          hasCycles: loopsDetectedCount > 0
+        };
+      }
+      // Minimum Feedback Arc Set Solver (DP over Subsets + SCC Decomposition)
+      function solveMinimumFeedbackArcSet(teams, edges, isWeighted) {
+        if (teams.length === 0 || edges.length === 0) {
+          return {
+            removedEdges: [],
+            totalCost: 0
+          };
         }
+        const sccs = findSCCsIterative(teams, edges);
+        const removedEdges = [];
+        let totalCost = 0;
+        for (const scc of sccs) {
+          if (scc.length <= 1) continue;
+          const sccSet = new Set(scc);
+          const subEdges = edges.filter(e => sccSet.has(e.winner) && sccSet.has(e.loser));
+          if (!hasCyclesInEdges(scc, subEdges)) continue;
+          const res = solveMFASForComponent(scc, subEdges, isWeighted);
+          removedEdges.push(...res.removedEdges);
+          totalCost += res.cost;
+        }
+        return {
+          removedEdges,
+          totalCost
+        };
+      }
 
-        function solveMFASTviaDP(nodes, componentEdges, isWeighted) {
-            const n = nodes.length;
-            const nodeToIndex = new Map();
-            nodes.forEach((node, idx) => nodeToIndex.set(node, idx));
+      function solveMFASForComponent(nodes, componentEdges, isWeighted) {
+        const n = nodes.length;
+        if (n <= 18) {
+          return solveMFASTviaDP(nodes, componentEdges, isWeighted);
+        }
+        return solveMFASGreedy(nodes, componentEdges, isWeighted);
+      }
 
-            const W = Array.from({ length: n }, () => new Float64Array(n));
-            const edgeMap = new Map();
+      function solveMFASTviaDP(nodes, componentEdges, isWeighted) {
+        const n = nodes.length;
+        const nodeToIndex = new Map();
+        nodes.forEach((node, idx) => nodeToIndex.set(node, idx));
+        const W = Array.from({
+          length: n
+        }, () => new Float64Array(n));
+        const edgeMap = new Map();
+        componentEdges.forEach(e => {
+          const u = nodeToIndex.get(e.winner);
+          const v = nodeToIndex.get(e.loser);
+          if (u !== undefined && v !== undefined) {
+            const weight = isWeighted ? e.attenuatedMov : 1;
+            W[u][v] += weight;
+            edgeMap.set(`${u}->${v}`, e);
+          }
+        });
+        const numSubsets = 1 << n;
+        const dp = new Float64Array(numSubsets);
+        dp.fill(Infinity);
+        dp[0] = 0;
+        const parent = new Int32Array(numSubsets);
+        parent.fill(-1);
+        for (let mask = 0; mask < numSubsets; mask++) {
+          const currentCost = dp[mask];
+          if (currentCost === Infinity) continue;
+          for (let v = 0; v < n; v++) {
+            if ((mask & (1 << v)) === 0) {
+              let addedCost = 0;
+              for (let u = 0; u < n; u++) {
+                if ((mask & (1 << u)) !== 0) {
+                  addedCost += W[v][u];
+                }
+              }
+              const nextMask = mask | (1 << v);
+              const newCost = currentCost + addedCost;
+              if (newCost < dp[nextMask]) {
+                dp[nextMask] = newCost;
+                parent[nextMask] = v;
+              }
+            }
+          }
+        }
+        const optimalOrderIndices = [];
+        let currMask = numSubsets - 1;
+        while (currMask > 0) {
+          const p = parent[currMask];
+          optimalOrderIndices.push(p);
+          currMask = currMask ^ (1 << p);
+        }
+        optimalOrderIndices.reverse();
+        const posMap = new Map();
+        optimalOrderIndices.forEach((nodeIdx, rank) => posMap.set(nodes[nodeIdx], rank));
+        const removedEdges = [];
+        let totalCost = 0;
+        componentEdges.forEach(e => {
+          const rankW = posMap.get(e.winner);
+          const rankL = posMap.get(e.loser);
+          if (rankW > rankL) {
+            removedEdges.push(e);
+            totalCost += isWeighted ? e.attenuatedMov : 1;
+          }
+        });
+        return {
+          removedEdges,
+          cost: totalCost
+        };
+      }
 
+      function solveMFASGreedy(nodes, componentEdges, isWeighted) {
+        const inWeight = new Map();
+        const outWeight = new Map();
+        nodes.forEach(n => {
+          inWeight.set(n, 0);
+          outWeight.set(n, 0);
+        });
+        componentEdges.forEach(e => {
+          const w = isWeighted ? e.attenuatedMov : 1;
+          outWeight.set(e.winner, (outWeight.get(e.winner) || 0) + w);
+          inWeight.set(e.loser, (inWeight.get(e.loser) || 0) + w);
+        });
+        const s1 = [];
+        const s2 = [];
+        let remaining = new Set(nodes);
+        while (remaining.size > 0) {
+          let foundSink = true;
+          while (foundSink) {
+            foundSink = false;
+            for (const u of remaining) {
+              if (outWeight.get(u) === 0) {
+                s2.unshift(u);
+                remaining.delete(u);
+                foundSink = true;
+                componentEdges.forEach(e => {
+                  if (e.loser === u && remaining.has(e.winner)) {
+                    const w = isWeighted ? e.attenuatedMov : 1;
+                    outWeight.set(e.winner, outWeight.get(e.winner) - w);
+                  }
+                });
+                break;
+              }
+            }
+          }
+          let foundSource = true;
+          while (foundSource) {
+            foundSource = false;
+            for (const u of remaining) {
+              if (inWeight.get(u) === 0) {
+                s1.push(u);
+                remaining.delete(u);
+                foundSource = true;
+                componentEdges.forEach(e => {
+                  if (e.winner === u && remaining.has(e.loser)) {
+                    const w = isWeighted ? e.attenuatedMov : 1;
+                    inWeight.set(e.loser, inWeight.get(e.loser) - w);
+                  }
+                });
+                break;
+              }
+            }
+          }
+          if (remaining.size === 0) break;
+          let bestNode = null;
+          let maxDiff = -Infinity;
+          for (const u of remaining) {
+            const diff = outWeight.get(u) - inWeight.get(u);
+            if (diff > maxDiff) {
+              maxDiff = diff;
+              bestNode = u;
+            }
+          }
+          if (bestNode) {
+            s1.push(bestNode);
+            remaining.delete(bestNode);
             componentEdges.forEach(e => {
-                const u = nodeToIndex.get(e.winner);
-                const v = nodeToIndex.get(e.loser);
-                if (u !== undefined && v !== undefined) {
-                    const weight = isWeighted ? e.attenuatedMov : 1;
-                    W[u][v] += weight;
-                    edgeMap.set(`${u}->${v}`, e);
-                }
+              const w = isWeighted ? e.attenuatedMov : 1;
+              if (e.winner === bestNode && remaining.has(e.loser)) {
+                inWeight.set(e.loser, inWeight.get(e.loser) - w);
+              }
+              if (e.loser === bestNode && remaining.has(e.winner)) {
+                outWeight.set(e.winner, outWeight.get(e.winner) - w);
+              }
             });
-
-            const numSubsets = 1 << n;
-            const dp = new Float64Array(numSubsets);
-            dp.fill(Infinity);
-            dp[0] = 0;
-
-            const parent = new Int32Array(numSubsets);
-            parent.fill(-1);
-
-            for (let mask = 0; mask < numSubsets; mask++) {
-                const currentCost = dp[mask];
-                if (currentCost === Infinity) continue;
-
-                for (let v = 0; v < n; v++) {
-                    if ((mask & (1 << v)) === 0) {
-                        let addedCost = 0;
-                        for (let u = 0; u < n; u++) {
-                            if ((mask & (1 << u)) !== 0) {
-                                addedCost += W[v][u];
-                            }
-                        }
-
-                        const nextMask = mask | (1 << v);
-                        const newCost = currentCost + addedCost;
-                        if (newCost < dp[nextMask]) {
-                            dp[nextMask] = newCost;
-                            parent[nextMask] = v;
-                        }
-                    }
-                }
-            }
-
-            const optimalOrderIndices = [];
-            let currMask = numSubsets - 1;
-
-            while (currMask > 0) {
-                const p = parent[currMask];
-                optimalOrderIndices.push(p);
-                currMask = currMask ^ (1 << p);
-            }
-
-            optimalOrderIndices.reverse();
-
-            const posMap = new Map();
-            optimalOrderIndices.forEach((nodeIdx, rank) => posMap.set(nodes[nodeIdx], rank));
-
-            const removedEdges = [];
-            let totalCost = 0;
-
-            componentEdges.forEach(e => {
-                const rankW = posMap.get(e.winner);
-                const rankL = posMap.get(e.loser);
-                if (rankW > rankL) {
-                    removedEdges.push(e);
-                    totalCost += isWeighted ? e.attenuatedMov : 1;
-                }
-            });
-
-            return { removedEdges, cost: totalCost };
+          }
         }
+        const order = [...s1, ...s2];
+        const posMap = new Map();
+        order.forEach((node, rank) => posMap.set(node, rank));
+        const removedEdges = [];
+        let totalCost = 0;
+        componentEdges.forEach(e => {
+          if (posMap.get(e.winner) > posMap.get(e.loser)) {
+            removedEdges.push(e);
+            totalCost += isWeighted ? e.attenuatedMov : 1;
+          }
+        });
+        return {
+          removedEdges,
+          cost: totalCost
+        };
+      }
 
-        function solveMFASGreedy(nodes, componentEdges, isWeighted) {
-            const inWeight = new Map();
-            const outWeight = new Map();
+      function hasCyclesInEdges(nodes, activeEdges) {
+        const adj = {};
+        nodes.forEach(t => adj[t] = []);
+        activeEdges.forEach(e => {
+          if (adj[e.winner]) adj[e.winner].push(e.loser);
+        });
+        const visited = new Set();
+        const recStack = new Set();
 
-            nodes.forEach(n => { inWeight.set(n, 0); outWeight.set(n, 0); });
-
-            componentEdges.forEach(e => {
-                const w = isWeighted ? e.attenuatedMov : 1;
-                outWeight.set(e.winner, (outWeight.get(e.winner) || 0) + w);
-                inWeight.set(e.loser, (inWeight.get(e.loser) || 0) + w);
-            });
-
-            const s1 = [];
-            const s2 = [];
-            let remaining = new Set(nodes);
-
-            while (remaining.size > 0) {
-                let foundSink = true;
-                while (foundSink) {
-                    foundSink = false;
-                    for (const u of remaining) {
-                        if (outWeight.get(u) === 0) {
-                            s2.unshift(u);
-                            remaining.delete(u);
-                            foundSink = true;
-                            componentEdges.forEach(e => {
-                                if (e.loser === u && remaining.has(e.winner)) {
-                                    const w = isWeighted ? e.attenuatedMov : 1;
-                                    outWeight.set(e.winner, outWeight.get(e.winner) - w);
-                                }
-                            });
-                            break;
-                        }
-                    }
-                }
-
-                let foundSource = true;
-                while (foundSource) {
-                    foundSource = false;
-                    for (const u of remaining) {
-                        if (inWeight.get(u) === 0) {
-                            s1.push(u);
-                            remaining.delete(u);
-                            foundSource = true;
-                            componentEdges.forEach(e => {
-                                if (e.winner === u && remaining.has(e.loser)) {
-                                    const w = isWeighted ? e.attenuatedMov : 1;
-                                    inWeight.set(e.loser, inWeight.get(e.loser) - w);
-                                }
-                            });
-                            break;
-                        }
-                    }
-                }
-
-                if (remaining.size === 0) break;
-
-                let bestNode = null;
-                let maxDiff = -Infinity;
-                for (const u of remaining) {
-                    const diff = outWeight.get(u) - inWeight.get(u);
-                    if (diff > maxDiff) {
-                        maxDiff = diff;
-                        bestNode = u;
-                    }
-                }
-
-                if (bestNode) {
-                    s1.push(bestNode);
-                    remaining.delete(bestNode);
-                    componentEdges.forEach(e => {
-                        const w = isWeighted ? e.attenuatedMov : 1;
-                        if (e.winner === bestNode && remaining.has(e.loser)) {
-                            inWeight.set(e.loser, inWeight.get(e.loser) - w);
-                        }
-                        if (e.loser === bestNode && remaining.has(e.winner)) {
-                            outWeight.set(e.winner, outWeight.get(e.winner) - w);
-                        }
-                    });
-                }
+        function dfs(u) {
+          visited.add(u);
+          recStack.add(u);
+          for (const v of adj[u] || []) {
+            if (!visited.has(v)) {
+              if (dfs(v)) return true;
+            } else if (recStack.has(v)) {
+              return true;
             }
-
-            const order = [...s1, ...s2];
-            const posMap = new Map();
-            order.forEach((node, rank) => posMap.set(node, rank));
-
-            const removedEdges = [];
-            let totalCost = 0;
-
-            componentEdges.forEach(e => {
-                if (posMap.get(e.winner) > posMap.get(e.loser)) {
-                    removedEdges.push(e);
-                    totalCost += isWeighted ? e.attenuatedMov : 1;
-                }
-            });
-
-            return { removedEdges, cost: totalCost };
+          }
+          recStack.delete(u);
+          return false;
         }
-
-        function hasCyclesInEdges(nodes, activeEdges) {
-            const adj = {};
-            nodes.forEach(t => adj[t] = []);
-            activeEdges.forEach(e => {
-                if (adj[e.winner]) adj[e.winner].push(e.loser);
-            });
-
-            const visited = new Set();
-            const recStack = new Set();
-
-            function dfs(u) {
-                visited.add(u);
-                recStack.add(u);
-
-                for (const v of adj[u] || []) {
-                    if (!visited.has(v)) {
-                        if (dfs(v)) return true;
-                    } else if (recStack.has(v)) {
-                        return true;
-                    }
-                }
-
-                recStack.delete(u);
-                return false;
-            }
-
-            for (const node of nodes) {
-                if (!visited.has(node)) {
-                    if (dfs(node)) return true;
-                }
-            }
-
-            return false;
+        for (const node of nodes) {
+          if (!visited.has(node)) {
+            if (dfs(node)) return true;
+          }
         }
+        return false;
+      }
 
-        function findShortestCycle(teams, activeEdges) {
-            const adj = {};
-            teams.forEach(t => adj[t] = []);
-            activeEdges.forEach(e => {
-                if (adj[e.winner]) adj[e.winner].push(e.loser);
-            });
-
-            let shortest = null;
-
-            for (const startNode of teams) {
-                const queue = [[startNode]];
-                const visited = new Set([startNode]);
-                let foundForStart = false;
-
-                while (queue.length > 0 && !foundForStart) {
-                    const path = queue.shift();
-                    const curr = path[path.length - 1];
-
-                    for (const neighbor of (adj[curr] || [])) {
-                        if (neighbor === startNode && path.length >= 2) {
-                            if (!shortest || path.length < shortest.length) {
-                                shortest = path;
-                            }
-                            foundForStart = true;
-                            break;
-                        }
-                        if (!visited.has(neighbor) && (!shortest || path.length < shortest.length)) {
-                            visited.add(neighbor);
-                            queue.push([...path, neighbor]);
-                        }
-                    }
+      function findShortestCycle(teams, activeEdges) {
+        const adj = {};
+        teams.forEach(t => adj[t] = []);
+        activeEdges.forEach(e => {
+          if (adj[e.winner]) adj[e.winner].push(e.loser);
+        });
+        let shortest = null;
+        for (const startNode of teams) {
+          const queue = [
+            [startNode]
+          ];
+          const visited = new Set([startNode]);
+          let foundForStart = false;
+          while (queue.length > 0 && !foundForStart) {
+            const path = queue.shift();
+            const curr = path[path.length - 1];
+            for (const neighbor of (adj[curr] || [])) {
+              if (neighbor === startNode && path.length >= 2) {
+                if (!shortest || path.length < shortest.length) {
+                  shortest = path;
                 }
+                foundForStart = true;
+                break;
+              }
+              if (!visited.has(neighbor) && (!shortest || path.length < shortest.length)) {
+                visited.add(neighbor);
+                queue.push([...path, neighbor]);
+              }
             }
-
-            return shortest;
+          }
         }
+        return shortest;
+      }
 
-        function findSCCsIterative(teams, activeEdges) {
-            const adj = {};
-            teams.forEach(t => adj[t] = []);
-            activeEdges.forEach(e => {
-                if (adj[e.winner]) adj[e.winner].push(e.loser);
-            });
-
-            let index = 0;
-            const indices = {};
-            const lowlink = {};
-            const onStack = {};
-            const stack = [];
-            const sccs = [];
-
-            const visited = new Set();
-
-            for (const startTeam of teams) {
-                if (visited.has(startTeam)) continue;
-
-                const callStack = [{ node: startTeam, neighborIdx: 0 }];
-                indices[startTeam] = index;
-                lowlink[startTeam] = index;
+      function findSCCsIterative(teams, activeEdges) {
+        const adj = {};
+        teams.forEach(t => adj[t] = []);
+        activeEdges.forEach(e => {
+          if (adj[e.winner]) adj[e.winner].push(e.loser);
+        });
+        let index = 0;
+        const indices = {};
+        const lowlink = {};
+        const onStack = {};
+        const stack = [];
+        const sccs = [];
+        const visited = new Set();
+        for (const startTeam of teams) {
+          if (visited.has(startTeam)) continue;
+          const callStack = [{
+            node: startTeam,
+            neighborIdx: 0
+          }];
+          indices[startTeam] = index;
+          lowlink[startTeam] = index;
+          index++;
+          stack.push(startTeam);
+          onStack[startTeam] = true;
+          visited.add(startTeam);
+          while (callStack.length > 0) {
+            const top = callStack[callStack.length - 1];
+            const u = top.node;
+            const neighbors = adj[u] || [];
+            if (top.neighborIdx < neighbors.length) {
+              const v = neighbors[top.neighborIdx];
+              top.neighborIdx++;
+              if (!visited.has(v)) {
+                indices[v] = index;
+                lowlink[v] = index;
                 index++;
-                stack.push(startTeam);
-                onStack[startTeam] = true;
-                visited.add(startTeam);
-
-                while (callStack.length > 0) {
-                    const top = callStack[callStack.length - 1];
-                    const u = top.node;
-                    const neighbors = adj[u] || [];
-
-                    if (top.neighborIdx < neighbors.length) {
-                        const v = neighbors[top.neighborIdx];
-                        top.neighborIdx++;
-
-                        if (!visited.has(v)) {
-                            indices[v] = index;
-                            lowlink[v] = index;
-                            index++;
-                            stack.push(v);
-                            onStack[v] = true;
-                            visited.add(v);
-                            callStack.push({ node: v, neighborIdx: 0 });
-                        } else if (onStack[v]) {
-                            lowlink[u] = Math.min(lowlink[u], indices[v]);
-                        }
-                    } else {
-                        callStack.pop();
-                        if (callStack.length > 0) {
-                            const parent = callStack[callStack.length - 1].node;
-                            lowlink[parent] = Math.min(lowlink[parent], lowlink[u]);
-                        }
-
-                        if (lowlink[u] === indices[u]) {
-                            const scc = [];
-                            let w = null;
-                            do {
-                                w = stack.pop();
-                                onStack[w] = false;
-                                scc.push(w);
-                            } while (w !== u);
-                            sccs.push(scc);
-                        }
-                    }
-                }
-            }
-
-            return sccs;
-        }
-
-        function computeTopologicalTiers(teams, activeEdges) {
-            const inDegree = {};
-            const adj = {};
-            teams.forEach(t => { inDegree[t] = 0; adj[t] = []; });
-
-            activeEdges.forEach(e => {
-                adj[e.winner].push(e.loser);
-                inDegree[e.loser] = (inDegree[e.loser] || 0) + 1;
-            });
-
-            const level = {};
-            teams.forEach(t => level[t] = 0);
-
-            let queue = teams.filter(t => inDegree[t] === 0);
-            let count = 0;
-            const visited = new Set();
-            queue.forEach(q => visited.add(q));
-
-            while (queue.length > 0) {
-                const nextQueue = [];
-                for (const u of queue) {
-                    for (const v of adj[u]) {
-                        level[v] = Math.max(level[v], level[u] + 1);
-                        inDegree[v]--;
-                        if (inDegree[v] === 0 && !visited.has(v)) {
-                            visited.add(v);
-                            nextQueue.push(v);
-                        }
-                    }
-                }
-                queue = nextQueue;
-                count++;
-                if (count > teams.length + 50) break;
-            }
-
-            return level;
-        }
-
-        function computeTeamStats(teams, rawGames, activeEdges) {
-            const stats = {};
-            const adjOut = {};
-            const adjIn = {};
-
-            teams.forEach(t => {
-                adjOut[t] = [];
-                adjIn[t] = [];
-                stats[t] = {
-                    team: t,
-                    wins: 0,
-                    losses: 0,
-                    movDiff: 0,
-                    outLinks: 0,
-                    inLinks: 0,
-                    rawScore: 0,
-                    scaledRating: 0
-                };
-            });
-
-            rawGames.forEach(g => {
-                if (stats[g.winner]) {
-                    stats[g.winner].wins++;
-                    stats[g.winner].movDiff += g.mov;
-                }
-                if (stats[g.loser]) {
-                    stats[g.loser].losses++;
-                    stats[g.loser].movDiff -= g.mov;
-                }
-            });
-
-            // Calculate Dynamic Damping Factor Alpha = Teams / Games
-            let rawAlpha = rawGames.length > 0 ? (teams.length / rawGames.length) : 0.5;
-            const alpha = Math.min(rawAlpha, 0.99);
-
-            const inDegree = {};
-            teams.forEach(t => inDegree[t] = 0);
-
-            activeEdges.forEach(e => {
-                adjOut[e.winner].push(e.loser);
-                adjIn[e.loser].push(e.winner);
-                inDegree[e.loser] = (inDegree[e.loser] || 0) + 1;
-            });
-
-            const inDegCopy = { ...inDegree };
-            const topoOrder = [];
-            const queue = teams.filter(t => inDegCopy[t] === 0);
-
-            while (queue.length > 0) {
-                const curr = queue.shift();
-                topoOrder.push(curr);
-                for (const nextNode of adjOut[curr]) {
-                    inDegCopy[nextNode]--;
-                    if (inDegCopy[nextNode] === 0) {
-                        queue.push(nextNode);
-                    }
-                }
-            }
-
-            if (topoOrder.length < teams.length) {
-                teams.forEach(t => {
-                    if (!topoOrder.includes(t)) topoOrder.push(t);
+                stack.push(v);
+                onStack[v] = true;
+                visited.add(v);
+                callStack.push({
+                  node: v,
+                  neighborIdx: 0
                 });
-            }
-
-            const N = teams.length;
-            const teamToIndex = {};
-            teams.forEach((t, i) => teamToIndex[t] = i);
-
-            // Option A: Inverse MOV Effective Distance
-            // pathWeights[u][v] stores sum of path decay weights W(P) = alpha^( sum( 1 / attenuatedMOV_i ) )
-            const pathWeights = Array.from({ length: N }, () => new Float64Array(N));
-
-            // Map each active edge to its decay factor: w_edge = alpha^( 1 / attenuatedMOV )
-            const adjActiveEdges = Array.from({ length: N }, () => []);
-            activeEdges.forEach(e => {
-                const u = teamToIndex[e.winner];
-                const v = teamToIndex[e.loser];
-                if (u !== undefined && v !== undefined) {
-                    const attMov = Math.max(0.0001, e.attenuatedMov || 1);
-                    const dist = 1 / attMov;
-                    const edgeWeight = Math.pow(alpha, dist);
-                    adjActiveEdges[u].push({ target: v, weight: edgeWeight });
-                }
-            });
-
-            // DP in reverse topological order to aggregate path weights across all paths
-            for (let i = topoOrder.length - 1; i >= 0; i--) {
-                const uStr = topoOrder[i];
-                const u = teamToIndex[uStr];
-
-                for (const edge of adjActiveEdges[u]) {
-                    const v = edge.target;
-                    const w = edge.weight;
-
-                    // Direct path u -> v
-                    pathWeights[u][v] += w;
-
-                    // Extend paths u -> v -> k
-                    for (let k = 0; k < N; k++) {
-                        if (pathWeights[v][k] > 0) {
-                            pathWeights[u][k] += w * pathWeights[v][k];
-                        }
-                    }
-                }
-            }
-
-            // Calculate weighted Out Links and In Links
-            teams.forEach((uStr, u) => {
-                let totalOut = 0;
-                let totalIn = 0;
-                for (let v = 0; v < N; v++) {
-                    if (u !== v) {
-                        totalOut += pathWeights[u][v];
-                        totalIn += pathWeights[v][u];
-                    }
-                }
-                stats[uStr].outLinks = totalOut;
-                stats[uStr].inLinks = totalIn;
-            });
-
-            let minRaw = Infinity;
-            let maxRaw = -Infinity;
-
-            teams.forEach(t => {
-                const s = stats[t];
-                s.rawScore = s.outLinks - s.inLinks;
-                if (s.rawScore < minRaw) minRaw = s.rawScore;
-                if (s.rawScore > maxRaw) maxRaw = s.rawScore;
-            });
-
-            teams.forEach(t => {
-                const s = stats[t];
-                if (maxRaw === minRaw) {
-                    s.scaledRating = 50;
-                } else {
-                    s.scaledRating = ((s.rawScore - minRaw) / (maxRaw - minRaw)) * 100;
-                }
-            });
-
-            stats._alphaInfo = {
-                rawAlpha,
-                alpha,
-                teamsCount: teams.length,
-                gamesCount: rawGames.length
-            };
-
-            return stats;
-        }
-
-        // Render Damping Factor Alpha Badge
-        function renderAlphaBadge(graphAnalysis) {
-            const container = document.getElementById('alpha-badge-container');
-            if (!container) return;
-
-            const alphaInfo = graphAnalysis.stats._alphaInfo;
-            if (!alphaInfo) {
-                container.innerHTML = '';
-                return;
-            }
-
-            const { alpha, teamsCount, gamesCount } = alphaInfo;
-            const ratioStr = gamesCount > 0 ? `${teamsCount}/${gamesCount}` : 'N/A';
-
-            container.innerHTML = `
-                <div class="px-2.5 py-1 bg-slate-950 border border-slate-800 rounded-lg text-xs flex items-center gap-2" title="Damping Factor alpha = Teams / Games (clamped to 0.99 max)">
-                    <span class="text-slate-400 font-medium text-[11px]">Damping Factor (α):</span>
-                    <span class="text-indigo-400 font-mono font-bold">${alpha.toFixed(3)}</span>
-                    <span class="text-slate-500 font-mono text-[10px]">(${ratioStr})</span>
-                </div>
-            `;
-        }
-
-        // ==========================================
-        // UI Renderers & Visualizer
-        // ==========================================
-
-        function renderCycleLog(graphAnalysis) {
-            const logContainer = document.getElementById('cycle-log');
-            const badge = document.getElementById('cycle-badge');
-
-            if (graphAnalysis.hasCycles) {
-                badge.className = "px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/30";
-                badge.innerHTML = '<i class="fa-solid fa-triangle-exclamation mr-1"></i> Cycles Resolved';
+              } else if (onStack[v]) {
+                lowlink[u] = Math.min(lowlink[u], indices[v]);
+              }
             } else {
-                badge.className = "px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30";
-                badge.innerHTML = '<i class="fa-solid fa-check mr-1"></i> Pure DAG (No Loops)';
+              callStack.pop();
+              if (callStack.length > 0) {
+                const parent = callStack[callStack.length - 1].node;
+                lowlink[parent] = Math.min(lowlink[parent], lowlink[u]);
+              }
+              if (lowlink[u] === indices[u]) {
+                const scc = [];
+                let w = null;
+                do {
+                  w = stack.pop();
+                  onStack[w] = false;
+                  scc.push(w);
+                } while (w !== u);
+                sccs.push(scc);
+              }
             }
+          }
+        }
+        return sccs;
+      }
 
-            if (graphAnalysis.cycleLogs.length === 0) {
-                logContainer.innerHTML = `<span class="text-slate-500 italic">No cyclic loops detected in current game network. Graph is naturally acyclic.</span>`;
-            } else {
-                logContainer.innerHTML = graphAnalysis.cycleLogs.map(log => `
-                    <div class="text-slate-300 bg-slate-900/60 p-1.5 rounded border border-slate-800/80 leading-relaxed">${log}</div>
+      function computeTopologicalTiers(teams, activeEdges) {
+        const inDegree = {};
+        const adj = {};
+        teams.forEach(t => {
+          inDegree[t] = 0;
+          adj[t] = [];
+        });
+        activeEdges.forEach(e => {
+          adj[e.winner].push(e.loser);
+          inDegree[e.loser] = (inDegree[e.loser] || 0) + 1;
+        });
+        const level = {};
+        teams.forEach(t => level[t] = 0);
+        let queue = teams.filter(t => inDegree[t] === 0);
+        let count = 0;
+        const visited = new Set();
+        queue.forEach(q => visited.add(q));
+        while (queue.length > 0) {
+          const nextQueue = [];
+          for (const u of queue) {
+            for (const v of adj[u]) {
+              level[v] = Math.max(level[v], level[u] + 1);
+              inDegree[v]--;
+              if (inDegree[v] === 0 && !visited.has(v)) {
+                visited.add(v);
+                nextQueue.push(v);
+              }
+            }
+          }
+          queue = nextQueue;
+          count++;
+          if (count > teams.length + 50) break;
+        }
+        return level;
+      }
+
+      function computeTeamStats(teams, rawGames, activeEdges) {
+        const stats = {};
+        const adjOut = {};
+        const adjIn = {};
+        teams.forEach(t => {
+          adjOut[t] = [];
+          adjIn[t] = [];
+          stats[t] = {
+            team: t,
+            wins: 0,
+            losses: 0,
+            movDiff: 0,
+            outLinks: 0,
+            inLinks: 0,
+            rawScore: 0,
+            zScore: 0,
+            scaledRating: 0
+          };
+        });
+        rawGames.forEach(g => {
+          if (stats[g.winner]) {
+            stats[g.winner].wins++;
+            stats[g.winner].movDiff += g.mov;
+          }
+          if (stats[g.loser]) {
+            stats[g.loser].losses++;
+            stats[g.loser].movDiff -= g.mov;
+          }
+        });
+        const inDegree = {};
+        teams.forEach(t => inDegree[t] = 0);
+        activeEdges.forEach(e => {
+          adjOut[e.winner].push(e.loser);
+          adjIn[e.loser].push(e.winner);
+          inDegree[e.loser] = (inDegree[e.loser] || 0) + 1;
+        });
+        const inDegCopy = {
+          ...inDegree
+        };
+        const topoOrder = [];
+        const queue = teams.filter(t => inDegCopy[t] === 0);
+        while (queue.length > 0) {
+          const curr = queue.shift();
+          topoOrder.push(curr);
+          for (const nextNode of adjOut[curr]) {
+            inDegCopy[nextNode]--;
+            if (inDegCopy[nextNode] === 0) {
+              queue.push(nextNode);
+            }
+          }
+        }
+        if (topoOrder.length < teams.length) {
+          teams.forEach(t => {
+            if (!topoOrder.includes(t)) topoOrder.push(t);
+          });
+        }
+        const N = teams.length;
+        const teamToIndex = {};
+        teams.forEach((t, i) => teamToIndex[t] = i);
+        // Strongest-path scoring
+        const totalNodes = Math.max(1, N);
+        const forwardBest = Array.from({
+          length: N
+        }, () => new Float64Array(N));
+        const reverseBest = Array.from({
+          length: N
+        }, () => new Float64Array(N));
+        const edgeLists = Array.from({
+          length: N
+        }, () => []);
+        // Dynamic Decay Factor calculation across active edges
+        const activeWeights = activeEdges.map(e => e.attenuatedMov || e.mov || 1);
+        const avgWeight = activeWeights.length > 0 ? (activeWeights.reduce((a, b) => a + b, 0) / activeWeights.length) : 0;
+        const maxWeight = activeWeights.length > 0 ? Math.max(...activeWeights) : 0;
+        const decayFactor = maxWeight > 0 ? (avgWeight / maxWeight) : 1;
+
+        activeEdges.forEach(e => {
+          const u = teamToIndex[e.winner];
+          const v = teamToIndex[e.loser];
+          if (u !== undefined && v !== undefined) {
+            edgeLists[u].push({
+              target: v,
+              weight: e.attenuatedMov || e.mov || 1
+            });
+          }
+        });
+
+        function dfs(source, current, sumW, len, visited) {
+          for (const edge of edgeLists[current]) {
+            const nxt = edge.target;
+            if (visited.has(nxt)) continue;
+            const newSum = sumW + edge.weight;
+            const newLen = len + 1;
+            // Path score with dynamic geometric decay factor: (average edge weight) * (decayFactor ^ (path_length - 1))
+            const avgPathWeight = newSum / newLen;
+            const score = avgPathWeight * Math.pow(decayFactor, newLen - 1);
+            if (score > forwardBest[source][nxt]) forwardBest[source][nxt] = score;
+            if (score > reverseBest[nxt][source]) reverseBest[nxt][source] = score;
+            visited.add(nxt);
+            dfs(source, nxt, newSum, newLen, visited);
+            visited.delete(nxt);
+          }
+        }
+        for (let s = 0; s < N; s++) {
+          const visited = new Set([s]);
+          dfs(s, s, 0, 0, visited);
+        }
+        teams.forEach((uStr, u) => {
+          let totalOut = 0;
+          let totalIn = 0;
+          for (let v = 0; v < N; v++) {
+            if (u === v) continue;
+            totalOut += forwardBest[u][v];
+            totalIn += reverseBest[u][v];
+          }
+          stats[uStr].outLinks = totalOut / totalNodes;
+          stats[uStr].inLinks = totalIn / totalNodes;
+        });
+        let minRaw = Infinity;
+        let maxRaw = -Infinity;
+        teams.forEach(t => {
+          const s = stats[t];
+          s.rawScore = s.outLinks - s.inLinks;
+          if (s.rawScore < minRaw) minRaw = s.rawScore;
+          if (s.rawScore > maxRaw) maxRaw = s.rawScore;
+        });
+        // Z-Score Standardized Rating calculation
+        const rawScores = teams.map(t => stats[t].rawScore);
+        const meanRaw = teams.length > 0 ? (rawScores.reduce((a, b) => a + b, 0) / teams.length) : 0;
+        const variance = teams.length > 0 ? (rawScores.reduce((acc, val) => acc + Math.pow(val - meanRaw, 2), 0) / teams.length) : 0;
+        const stdDev = Math.sqrt(variance);
+
+        teams.forEach(t => {
+          const s = stats[t];
+          s.zScore = stdDev > 0 ? (s.rawScore - meanRaw) / stdDev : 0;
+          s.scaledRating = s.zScore;
+        });
+        return stats;
+      }
+      // ==========================================
+      // UI Renderers & Visualizer
+      // ==========================================
+      function renderCycleLog(graphAnalysis) {
+        const logContainer = document.getElementById('cycle-log');
+        const badge = document.getElementById('cycle-badge');
+        if (graphAnalysis.hasCycles) {
+          badge.className = "px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/30";
+          badge.innerHTML = '<i class="fa-solid fa-triangle-exclamation mr-1"><\/i> Cycles Resolved';
+        } else {
+          badge.className = "px-2 py-0.5 text-[10px] font-bold rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30";
+          badge.innerHTML = '<i class="fa-solid fa-check mr-1"><\/i> Pure DAG (No Loops)';
+        }
+        if (graphAnalysis.cycleLogs.length === 0) {
+          logContainer.innerHTML = `<span class="text-slate-500 italic">No cyclic loops detected in current game network. Graph is naturally acyclic.<\/span>`;
+        } else {
+          logContainer.innerHTML = graphAnalysis.cycleLogs.map(log => `
+                    <div class="text-slate-300 bg-slate-900/60 p-1.5 rounded border border-slate-800/80 leading-relaxed">${log}<\/div>
                 `).join('');
-            }
         }
+      }
 
-        function renderRankingsTable(graphAnalysis) {
-            const tbody = document.getElementById('rankings-table');
-            const teams = graphAnalysis.teams;
-            const stats = graphAnalysis.stats;
-
-            if (teams.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-500">No team data to display.</td></tr>`;
-                previousRanks = {};
-                lastCalculatedRanks = {};
-                return;
+      function renderRankingsTable(graphAnalysis) {
+        const tbody = document.getElementById('rankings-table');
+        const teams = graphAnalysis.teams;
+        const stats = graphAnalysis.stats;
+        if (teams.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="8" class="py-8 text-center text-slate-500">No team data to display.<\/td><\/tr>`;
+          previousRanks = {};
+          lastCalculatedRanks = {};
+          return;
+        }
+        const sortedTeams = [...teams].sort((a, b) => {
+          if (Math.abs(stats[b].rawScore - stats[a].rawScore) > 1e-6) {
+            return stats[b].rawScore - stats[a].rawScore;
+          }
+          return stats[b].outLinks - stats[a].outLinks;
+        });
+        const currentRanks = {};
+        sortedTeams.forEach((team, idx) => {
+          currentRanks[team] = idx + 1;
+        });
+        lastCalculatedRanks = currentRanks;
+        tbody.innerHTML = sortedTeams.map((team, idx) => {
+          const s = stats[team];
+          const rank = idx + 1;
+          const isSelected = (team === selectedNodeId);
+          let rankChangeHtml = `<span class="text-slate-500 font-mono">-<\/span>`;
+          if (previousRanks[team] !== undefined) {
+            const diff = previousRanks[team] - rank;
+            if (diff > 0) {
+              rankChangeHtml = `<span class="text-emerald-400 font-semibold flex items-center justify-center gap-1"><i class="fa-solid fa-caret-up"><\/i> +${diff}<\/span>`;
+            } else if (diff < 0) {
+              rankChangeHtml = `<span class="text-rose-400 font-semibold flex items-center justify-center gap-1"><i class="fa-solid fa-caret-down"><\/i> ${diff}<\/span>`;
+            } else {
+              rankChangeHtml = `<span class="text-slate-400 font-mono">0<\/span>`;
             }
-
-            const sortedTeams = [...teams].sort((a, b) => {
-                if (Math.abs(stats[b].rawScore - stats[a].rawScore) > 1e-6) {
-                    return stats[b].rawScore - stats[a].rawScore;
-                }
-                return stats[b].outLinks - stats[a].outLinks;
-            });
-
-            const currentRanks = {};
-            sortedTeams.forEach((team, idx) => { currentRanks[team] = idx + 1; });
-            lastCalculatedRanks = currentRanks;
-
-            tbody.innerHTML = sortedTeams.map((team, idx) => {
-                const s = stats[team];
-                const rank = idx + 1;
-                const isSelected = (team === selectedNodeId);
-
-                let rankChangeHtml = `<span class="text-slate-500 font-mono">-</span>`;
-                if (previousRanks[team] !== undefined) {
-                    const diff = previousRanks[team] - rank;
-                    if (diff > 0) {
-                        rankChangeHtml = `<span class="text-emerald-400 font-semibold flex items-center justify-center gap-1"><i class="fa-solid fa-caret-up"></i> +${diff}</span>`;
-                    } else if (diff < 0) {
-                        rankChangeHtml = `<span class="text-rose-400 font-semibold flex items-center justify-center gap-1"><i class="fa-solid fa-caret-down"></i> ${diff}</span>`;
-                    } else {
-                        rankChangeHtml = `<span class="text-slate-400 font-mono">0</span>`;
-                    }
-                }
-
-                let rankBadge = `<span class="text-slate-400 font-bold">#${rank}</span>`;
-                if (rank === 1) rankBadge = `<span class="bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded font-bold">#1</span>`;
-                else if (rank === 2) rankBadge = `<span class="bg-slate-300/20 text-slate-200 border border-slate-400/40 px-2 py-0.5 rounded font-bold">#2</span>`;
-                else if (rank === 3) rankBadge = `<span class="bg-amber-700/20 text-amber-500 border border-amber-700/40 px-2 py-0.5 rounded font-bold">#3</span>`;
-
-                const outStr = s.outLinks.toFixed(2);
-                const inStr = s.inLinks.toFixed(2);
-                const rawVal = s.rawScore;
-                const rawStr = rawVal > 0 ? `+${rawVal.toFixed(2)}` : `${rawVal.toFixed(2)}`;
-                const rawClass = rawVal > 0.001 ? 'text-emerald-400' : (rawVal < -0.001 ? 'text-rose-400' : 'text-slate-400');
-
-                const rowBgClass = isSelected 
-                    ? 'bg-brand-950/80 border-l-4 border-l-brand-400 font-semibold shadow-inner' 
-                    : 'hover:bg-slate-900/80 transition';
-
-                return `
+          }
+          let rankBadge = `<span class="text-slate-400 font-bold">#${rank}<\/span>`;
+          if (rank === 1) rankBadge = `<span class="bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded font-bold">#1<\/span>`;
+          else if (rank === 2) rankBadge = `<span class="bg-slate-300/20 text-slate-200 border border-slate-400/40 px-2 py-0.5 rounded font-bold">#2<\/span>`;
+          else if (rank === 3) rankBadge = `<span class="bg-amber-700/20 text-amber-500 border border-amber-700/40 px-2 py-0.5 rounded font-bold">#3<\/span>`;
+          const outStr = s.outLinks.toFixed(2);
+          const inStr = s.inLinks.toFixed(2);
+          const rawVal = s.rawScore;
+          const rawStr = rawVal > 0 ? `+${rawVal.toFixed(2)}` : `${rawVal.toFixed(2)}`;
+          const rawClass = rawVal > 0.001 ? 'text-emerald-400' : (rawVal < -0.001 ? 'text-rose-400' : 'text-slate-400');
+          const rowBgClass = isSelected ?
+            'bg-brand-950/80 border-l-4 border-l-brand-400 font-semibold shadow-inner' :
+            'hover:bg-slate-900/80 transition';
+          return `
                     <tr onclick="selectTeamInGraph('${escapeHtml(team)}')" class="cursor-pointer ${rowBgClass}" title="Click to select ${escapeHtml(team)} in graph">
-                        <td class="py-3 px-3">${rankBadge}</td>
+                        <td class="py-3 px-3">${rankBadge}<\/td>
                         <td class="py-3 px-3 font-semibold text-slate-100 font-sans flex items-center gap-1.5">
-                            ${isSelected ? '<i class="fa-solid fa-crosshairs text-brand-400 text-xs"></i>' : ''}
-                            <span>${escapeHtml(team)}</span>
-                        </td>
-                        <td class="py-3 px-3 text-center text-slate-300">${s.wins}-${s.losses}</td>
-                        <td class="py-3 px-3 text-center">${rankChangeHtml}</td>
-                        <td class="py-3 px-3 text-center text-emerald-400 font-medium">${outStr}</td>
-                        <td class="py-3 px-3 text-center text-rose-400 font-medium">${inStr}</td>
-                        <td class="py-3 px-3 text-right font-semibold ${rawClass}">${rawStr}</td>
-                        <td class="py-3 px-3 text-right font-bold text-brand-400">${s.scaledRating.toFixed(1)}</td>
-                    </tr>
+                            ${isSelected ? '<i class="fa-solid fa-crosshairs text-brand-400 text-xs"><\/i>' : ''}
+                            <span>${escapeHtml(team)}<\/span>
+                        <\/td>
+                        <td class="py-3 px-3 text-center text-slate-300">${s.wins}-${s.losses}<\/td>
+                        <td class="py-3 px-3 text-center">${rankChangeHtml}<\/td>
+                        <td class="py-3 px-3 text-center text-emerald-400 font-medium">${outStr}<\/td>
+                        <td class="py-3 px-3 text-center text-rose-400 font-medium">${inStr}<\/td>
+                        <td class="py-3 px-3 text-right font-semibold ${rawClass}">${rawStr}<\/td>
+                        <td class="py-3 px-3 text-right font-bold text-brand-400">${s.zScore >= 0 ? "+" + s.zScore.toFixed(2) : s.zScore.toFixed(2)}<\/td>
+                    <\/tr>
                 `;
-            }).join('');
-        }
+        }).join('');
+      }
 
-        function renderGraphSVG(graphAnalysis) {
-            const container = document.getElementById('graph-container');
-            if (!container || !window.vis) return;
-
-            // Capture current camera position, zoom scale, and node layout coordinates before re-rendering
-            let currentScale = visNetworkInstance ? visNetworkInstance.getScale() : null;
-            let currentPosition = visNetworkInstance ? visNetworkInstance.getViewPosition() : null;
-            let currentPositions = visNetworkInstance ? visNetworkInstance.getPositions() : {};
-
-            // Sort teams by rank to assign numerical rank badges
-            const sortedTeams = [...graphAnalysis.teams].sort((a, b) => {
-                const sA = graphAnalysis.stats[a];
-                const sB = graphAnalysis.stats[b];
-                if (Math.abs(sB.rawScore - sA.rawScore) > 1e-6) {
-                    return sB.rawScore - sA.rawScore;
-                }
-                return sB.outLinks - sA.outLinks;
-            });
-
-            const rankMap = {};
-            sortedTeams.forEach((t, i) => rankMap[t] = i + 1);
-
-            // Filter edges based on showBrokenEdges toggle
-            const visibleEdges = graphAnalysis.edges.filter(e => showBrokenEdges || e.active);
-
-            // Calculate ancestor & descendant sets if a node is currently clicked/selected
-            let upstreamAncestors = new Set();
-            let downstreamDescendants = new Set();
-            let connectedEdges = new Set();
-
-            if (selectedNodeId) {
-                // Find all teams that beat selectedNodeId directly or indirectly (Upstream)
-                const inAdj = {};
-                graphAnalysis.teams.forEach(t => inAdj[t] = []);
-                graphAnalysis.activeEdges.forEach(e => inAdj[e.loser].push(e.winner));
-
-                const qUp = [selectedNodeId];
-                while (qUp.length > 0) {
-                    const curr = qUp.shift();
-                    for (const parent of (inAdj[curr] || [])) {
-                        if (!upstreamAncestors.has(parent)) {
-                            upstreamAncestors.add(parent);
-                            qUp.push(parent);
-                        }
-                    }
-                }
-
-                // Find all teams selectedNodeId beat directly or indirectly (Downstream)
-                const outAdj = {};
-                graphAnalysis.teams.forEach(t => outAdj[t] = []);
-                graphAnalysis.activeEdges.forEach(e => outAdj[e.winner].push(e.loser));
-
-                const qDown = [selectedNodeId];
-                while (qDown.length > 0) {
-                    const curr = qDown.shift();
-                    for (const child of (outAdj[curr] || [])) {
-                        if (!downstreamDescendants.has(child)) {
-                            downstreamDescendants.add(child);
-                            qDown.push(child);
-                        }
-                    }
-                }
-
-                // Collect connected edges for highlighting
-                graphAnalysis.edges.forEach(e => {
-                    const isUp = (upstreamAncestors.has(e.winner) || e.winner === selectedNodeId) && (upstreamAncestors.has(e.loser) || e.loser === selectedNodeId);
-                    const isDown = (downstreamDescendants.has(e.winner) || e.winner === selectedNodeId) && (downstreamDescendants.has(e.loser) || e.loser === selectedNodeId);
-                    if (isUp || isDown) connectedEdges.add(e.id);
-                });
+      function renderGraphSVG(graphAnalysis) {
+        const container = document.getElementById('graph-container');
+        if (!container || !window.vis) return;
+        // Capture current camera position, zoom scale, and node layout coordinates before re-rendering
+        let currentScale = visNetworkInstance ? visNetworkInstance.getScale() : null;
+        let currentPosition = visNetworkInstance ? visNetworkInstance.getViewPosition() : null;
+        let currentPositions = visNetworkInstance ? visNetworkInstance.getPositions() : {};
+        // Sort teams by rank to assign numerical rank badges
+        const sortedTeams = [...graphAnalysis.teams].sort((a, b) => {
+          const sA = graphAnalysis.stats[a];
+          const sB = graphAnalysis.stats[b];
+          if (Math.abs(sB.rawScore - sA.rawScore) > 1e-6) {
+            return sB.rawScore - sA.rawScore;
+          }
+          return sB.outLinks - sA.outLinks;
+        });
+        const rankMap = {};
+        sortedTeams.forEach((t, i) => rankMap[t] = i + 1);
+        // Filter edges based on showBrokenEdges toggle
+        const visibleEdges = graphAnalysis.edges.filter(e => showBrokenEdges || e.active);
+        // Calculate ancestor & descendant sets if a node is currently clicked/selected
+        let upstreamAncestors = new Set();
+        let downstreamDescendants = new Set();
+        let connectedEdges = new Set();
+        if (selectedNodeId) {
+          // Find all teams that beat selectedNodeId directly or indirectly (Upstream)
+          const inAdj = {};
+          graphAnalysis.teams.forEach(t => inAdj[t] = []);
+          graphAnalysis.activeEdges.forEach(e => inAdj[e.loser].push(e.winner));
+          const qUp = [selectedNodeId];
+          while (qUp.length > 0) {
+            const curr = qUp.shift();
+            for (const parent of (inAdj[curr] || [])) {
+              if (!upstreamAncestors.has(parent)) {
+                upstreamAncestors.add(parent);
+                qUp.push(parent);
+              }
             }
-
-            // Group teams by topological tier level
-            const teamsByTier = {};
-            graphAnalysis.teams.forEach(team => {
-                const tier = graphAnalysis.tiers[team] || 0;
-                if (!teamsByTier[tier]) teamsByTier[tier] = [];
-                teamsByTier[tier].push(team);
-            });
-
-            // Calculate seed initial coordinates (x, y) based on tier and index within tier
-            const nodeSeedPositions = {};
-            Object.keys(teamsByTier).forEach(tierKey => {
-                const tier = parseInt(tierKey, 10);
-                const tierTeams = teamsByTier[tierKey];
-                
-                tierTeams.forEach((team, idx) => {
-                    // Center nodes horizontally relative to tier width
-                    const spreadOffset = (idx - (tierTeams.length - 1) / 2) * 160;
-
-                    if (graphLayoutMode === 'LR') {
-                        nodeSeedPositions[team] = {
-                            x: tier * 200,
-                            y: spreadOffset
-                        };
-                    } else {
-                        // 'UD' or organic 'free' mode
-                        nodeSeedPositions[team] = {
-                            x: spreadOffset,
-                            y: tier * 120
-                        };
-                    }
-                });
-            });
-
-            // Map vis-network nodes with seed coordinates or preserved existing coordinates
-            const nodes = graphAnalysis.teams.map(team => {
-                const stats = graphAnalysis.stats[team];
-                const tierLevel = graphAnalysis.tiers[team] || 0;
-                const rank = rankMap[team] || 99;
-                const rating = stats ? stats.scaledRating : 50;
-                const seedPos = currentPositions[team] || nodeSeedPositions[team] || { x: 0, y: 0 };
-
-                let borderCol = '#3b82f6';
-                let bgCol = '#0f172a';
-                
-                if (rank === 1) {
-                    borderCol = '#f59e0b';
-                    bgCol = '#1e1b4b';
-                } else if (rating >= 70) {
-                    borderCol = '#10b981';
-                } else if (rating <= 30) {
-                    borderCol = '#64748b';
-                }
-
-                let opacity = 1.0;
-                if (selectedNodeId) {
-                    if (team === selectedNodeId) {
-                        borderCol = '#fbbf24';
-                        bgCol = '#1e293b';
-                    } else if (upstreamAncestors.has(team)) {
-                        borderCol = '#f97316';
-                    } else if (downstreamDescendants.has(team)) {
-                        borderCol = '#10b981';
-                    } else {
-                        opacity = 0.2;
-                    }
-                }
-
-                return {
-                    id: team,
-                    x: seedPos.x, // Preserved or Seed X coordinate
-                    y: seedPos.y, // Preserved or Seed Y coordinate
-                    label: `#${rank} ${team}\n(${stats ? stats.wins : 0}-${stats ? stats.losses : 0})`,
-                    level: tierLevel,
-                    color: {
-                        background: bgCol,
-                        border: borderCol,
-                        highlight: { background: '#1e293b', border: '#f59e0b' }
-                    },
-                    font: { color: opacity < 1 ? '#64748b' : '#f8fafc', size: 12, face: 'Inter', multi: true },
-                    borderWidth: team === selectedNodeId ? 3 : 2,
-                    shape: 'box',
-                    margin: 10,
-                    opacity: opacity
-                };
-            });
-
-            const edges = visibleEdges.map(edge => {
-                const movWidth = edge.active ? Math.max(1.5, Math.min(6, 1 + edge.mov / 3)) : 1;
-                let edgeColor = edge.active ? '#3b82f6' : '#ef4444';
-                let opacity = edge.active ? 0.6 : 0.35;
-
-                if (selectedNodeId) {
-                    if (connectedEdges.has(edge.id)) {
-                        opacity = 0.95;
-                        edgeColor = upstreamAncestors.has(edge.loser) || edge.loser === selectedNodeId ? '#f97316' : '#10b981';
-                    } else {
-                        opacity = 0.1;
-                    }
-                }
-
-                return {
-                    id: edge.id,
-                    from: edge.winner,
-                    to: edge.loser,
-                    arrows: { to: { enabled: true, scaleFactor: 0.8 } },
-                    color: { color: edgeColor, opacity: opacity },
-                    dashes: !edge.active ? [4, 4] : false,
-                    width: movWidth,
-                    smooth: { type: 'cubicBezier', forceDirection: graphLayoutMode === 'LR' ? 'horizontal' : 'vertical', roundness: 0.4 },
-                    title: `Match: ${edge.winner} vs ${edge.loser}\nWinner: ${edge.winner} (+${edge.mov} MOV, ${edge.attenuatedMov.toFixed(2)} Attenuated)\nStatus: ${edge.active ? 'Active DAG Edge' : edge.reason}`
-                };
-            });
-
-            const data = { nodes: new vis.DataSet(nodes), edges: new vis.DataSet(edges) };
-
-            const isHierarchical = (graphLayoutMode === 'UD' || graphLayoutMode === 'LR');
-
-            const options = {
-                layout: {
-                    hierarchical: {
-                        enabled: isHierarchical,
-                        direction: graphLayoutMode === 'LR' ? 'LR' : 'UD',
-                        sortMethod: 'directed',
-                        nodeSpacing: graphLayoutMode === 'LR' ? 100 : 150,
-                        levelSeparation: graphLayoutMode === 'LR' ? 180 : 100
-                    }
-                },
-                physics: {
-                    enabled: isHierarchical,
-                    solver: 'barnesHut',
-                    stabilization: {
-                        enabled: true,
-                        iterations: 1000,
-                        updateInterval: 25,
-                        onlyDynamicEdges: false,
-                        fit: currentScale === null
-                    },
-                    barnesHut: {
-                        gravitationalConstant: -2000,
-                        centralGravity: 0.0,
-                        springLength: 95,
-                        springConstant: 0.04,
-                        damping: 0.09,
-                        avoidOverlap: 1
-                    }
-                },
-                interaction: {
-                    dragNodes: true,
-                    zoomView: true,
-                    hover: true,
-                    hideEdgesOnDrag: false
-                }
-            };
-
-            if (visNetworkInstance) {
-                visNetworkInstance.destroy();
+          }
+          // Find all teams selectedNodeId beat directly or indirectly (Downstream)
+          const outAdj = {};
+          graphAnalysis.teams.forEach(t => outAdj[t] = []);
+          graphAnalysis.activeEdges.forEach(e => outAdj[e.winner].push(e.loser));
+          const qDown = [selectedNodeId];
+          while (qDown.length > 0) {
+            const curr = qDown.shift();
+            for (const child of (outAdj[curr] || [])) {
+              if (!downstreamDescendants.has(child)) {
+                downstreamDescendants.add(child);
+                qDown.push(child);
+              }
             }
-
-            visNetworkInstance = new vis.Network(container, data, options);
-
-            if (currentPosition && currentScale !== null) {
-                visNetworkInstance.moveTo({
-                    position: currentPosition,
-                    scale: currentScale,
-                    animation: false
-                });
+          }
+          // Collect connected edges for highlighting
+          graphAnalysis.edges.forEach(e => {
+            const isUp = (upstreamAncestors.has(e.winner) || e.winner === selectedNodeId) && (upstreamAncestors.has(e.loser) || e.loser === selectedNodeId);
+            const isDown = (downstreamDescendants.has(e.winner) || e.winner === selectedNodeId) && (downstreamDescendants.has(e.loser) || e.loser === selectedNodeId);
+            if (isUp || isDown) connectedEdges.add(e.id);
+          });
+        }
+        // Group teams by topological tier level
+        const teamsByTier = {};
+        graphAnalysis.teams.forEach(team => {
+          const tier = graphAnalysis.tiers[team] || 0;
+          if (!teamsByTier[tier]) teamsByTier[tier] = [];
+          teamsByTier[tier].push(team);
+        });
+        // Calculate seed initial coordinates (x, y) based on tier and index within tier
+        const nodeSeedPositions = {};
+        Object.keys(teamsByTier).forEach(tierKey => {
+          const tier = parseInt(tierKey, 10);
+          const tierTeams = teamsByTier[tierKey];
+          tierTeams.forEach((team, idx) => {
+            // Center nodes horizontally relative to tier width
+            const spreadOffset = (idx - (tierTeams.length - 1) / 2) * 160;
+            if (graphLayoutMode === 'LR') {
+              nodeSeedPositions[team] = {
+                x: tier * 200,
+                y: spreadOffset
+              };
+            } else {
+              // 'UD' or organic 'free' mode
+              nodeSeedPositions[team] = {
+                x: spreadOffset,
+                y: tier * 120
+              };
             }
-
-            // Freeze physics once initial convergence completes
-            visNetworkInstance.once('stabilized', () => {
-                visNetworkInstance.setOptions({ physics: { enabled: false } });
-            });
-
-            // Attach interactive click handlers for node path focus & sync table highlight
-            visNetworkInstance.on('click', (params) => {
-                if (params.nodes.length > 0) {
-                    const clickedId = params.nodes[0];
-                    selectedNodeId = (selectedNodeId === clickedId) ? null : clickedId;
-                } else {
-                    selectedNodeId = null;
-                }
-                renderGraphSVG(graphAnalysis);
-                renderRankingsTable(graphAnalysis);
-            });
+          });
+        });
+        // Map vis-network nodes with seed coordinates or preserved existing coordinates
+        const nodes = graphAnalysis.teams.map(team => {
+          const stats = graphAnalysis.stats[team];
+          const tierLevel = graphAnalysis.tiers[team] || 0;
+          const rank = rankMap[team] || 99;
+          const zScore = stats ? (stats.zScore !== undefined ? stats.zScore : 0) : 0;
+          const seedPos = currentPositions[team] || nodeSeedPositions[team] || {
+            x: 0,
+            y: 0
+          };
+          let borderCol = '#3b82f6';
+          let bgCol = '#0f172a';
+          if (rank === 1) {
+            borderCol = '#f59e0b';
+            bgCol = '#1e1b4b';
+          } else if (zScore >= 0.75) {
+            borderCol = '#10b981';
+          } else if (zScore <= -0.75) {
+            borderCol = '#64748b';
+          }
+          let opacity = 1.0;
+          if (selectedNodeId) {
+            if (team === selectedNodeId) {
+              borderCol = '#fbbf24';
+              bgCol = '#1e293b';
+            } else if (upstreamAncestors.has(team)) {
+              borderCol = '#f97316';
+            } else if (downstreamDescendants.has(team)) {
+              borderCol = '#10b981';
+            } else {
+              opacity = 0.2;
+            }
+          }
+          return {
+            id: team,
+            x: seedPos.x, // Preserved or Seed X coordinate
+            y: seedPos.y, // Preserved or Seed Y coordinate
+            label: `#${rank} ${team}\n(${stats ? stats.wins : 0}-${stats ? stats.losses : 0})`,
+            level: tierLevel,
+            color: {
+              background: bgCol,
+              border: borderCol,
+              highlight: {
+                background: '#1e293b',
+                border: '#f59e0b'
+              }
+            },
+            font: {
+              color: opacity < 1 ? '#64748b' : '#f8fafc',
+              size: 12,
+              face: 'Inter',
+              multi: true
+            },
+            borderWidth: team === selectedNodeId ? 3 : 2,
+            shape: 'box',
+            margin: 10,
+            opacity: opacity
+          };
+        });
+        const edges = visibleEdges.map(edge => {
+          const movWidth = edge.active ? 1.5 : 1; //Math.max(1.5, Math.min(6, 1 + edge.mov / 3)) : 1;
+          let edgeColor = edge.active ? '#3b82f6' : '#ef4444';
+          let opacity = edge.active ? 0.6 : 0.35;
+          if (selectedNodeId) {
+            if (connectedEdges.has(edge.id)) {
+              opacity = 0.95;
+              edgeColor = upstreamAncestors.has(edge.loser) || edge.loser === selectedNodeId ? '#f97316' : '#10b981';
+            } else {
+              opacity = 0.1;
+            }
+          }
+          return {
+            id: edge.id,
+            from: edge.winner,
+            to: edge.loser,
+            arrows: {
+              to: {
+                enabled: true,
+                scaleFactor: 0.8
+              }
+            },
+            color: {
+              color: edgeColor,
+              opacity: opacity
+            },
+            dashes: !edge.active ? [4, 4] : false,
+            width: movWidth,
+            smooth: {
+              type: 'cubicBezier',
+              forceDirection: graphLayoutMode === 'LR' ? 'horizontal' : 'vertical',
+              roundness: 0.4
+            },
+            title: `Match: ${edge.winner} vs ${edge.loser}\nWinner: ${edge.winner} (+${edge.mov} MOV, ${edge.attenuatedMov.toFixed(2)} Attenuated)\nStatus: ${edge.active ? 'Active DAG Edge' : edge.reason}`
+          };
+        });
+        const data = {
+          nodes: new vis.DataSet(nodes),
+          edges: new vis.DataSet(edges)
+        };
+        const isHierarchical = (graphLayoutMode === 'UD' || graphLayoutMode === 'LR');
+        const options = {
+          layout: {
+            hierarchical: {
+              enabled: isHierarchical,
+              direction: graphLayoutMode === 'LR' ? 'LR' : 'UD',
+              sortMethod: 'directed',
+              nodeSpacing: graphLayoutMode === 'LR' ? 100 : 150,
+              levelSeparation: graphLayoutMode === 'LR' ? 180 : 100
+            }
+          },
+          physics: {
+            enabled: isHierarchical,
+            solver: 'barnesHut',
+            stabilization: {
+              enabled: true,
+              iterations: 1000,
+              updateInterval: 25,
+              onlyDynamicEdges: false,
+              fit: currentScale === null
+            },
+            barnesHut: {
+              gravitationalConstant: -2000,
+              centralGravity: 0.0,
+              springLength: 95,
+              springConstant: 0.04,
+              damping: 0.09,
+              avoidOverlap: 1
+            }
+          },
+          interaction: {
+            dragNodes: true,
+            zoomView: true,
+            hover: true,
+            hideEdgesOnDrag: false
+          }
+        };
+        if (visNetworkInstance) {
+          visNetworkInstance.destroy();
         }
-
-        function escapeHtml(str) {
-            return str.replace(/[&<>"']/g, m => ({
-                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
-            })[m]);
+        visNetworkInstance = new vis.Network(container, data, options);
+        if (currentPosition && currentScale !== null) {
+          visNetworkInstance.moveTo({
+            position: currentPosition,
+            scale: currentScale,
+            animation: false
+          });
         }
+        // Freeze physics once initial convergence completes
+        visNetworkInstance.once('stabilized', () => {
+          visNetworkInstance.setOptions({
+            physics: {
+              enabled: false
+            }
+          });
+        });
+        // Attach interactive click handlers for node path focus & sync table highlight
+        visNetworkInstance.on('click', (params) => {
+          if (params.nodes.length > 0) {
+            const clickedId = params.nodes[0];
+            selectedNodeId = (selectedNodeId === clickedId) ? null : clickedId;
+          } else {
+            selectedNodeId = null;
+          }
+          renderGraphSVG(graphAnalysis);
+          renderRankingsTable(graphAnalysis);
+        });
+      }
+
+      function escapeHtml(str) {
+        return str.replace(/[&<>"']/g, m => ({
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#039;'
+        })[m]);
+      }
     </script>
-</body>
+  </body>
 </html>
