@@ -242,7 +242,7 @@
         <div class="container">
             <div class="page-intro">
                 <h1 class="page-title">Entropy Wordle Solver</h1>
-                <p class="page-subtitle">Ranks candidate guesses by expected information gain (Shannon entropy in bits) across 4 to 11-letter dictionaries. Click any suggested word to populate your next guess.</p>
+                <p class="page-subtitle">Ranks candidate guesses by expected information gain (Shannon entropy in bits) across 4 to 11-letter dictionaries. Calculations run on background worker threads, so the page stays responsive. Click any suggested word to populate your next guess.</p>
             </div>
 
             <div class="wordle-stats">
@@ -251,7 +251,7 @@
                     <div class="kpi-value" id="count">-</div>
                 </div>
                 <div class="kpi-box">
-                    <div class="kpi-label">Max Evaluated</div>
+                    <div class="kpi-label">Guesses Evaluated</div>
                     <div class="kpi-value" id="maxEvalCount">-</div>
                 </div>
                 <div class="kpi-box highlight">
@@ -291,7 +291,7 @@
 
                         <div class="input-group">
                             <label class="form-label" for="guessWord">Guess Word</label>
-                            <input class="form-input upper-mono" type="text" id="guessWord" autocomplete="off" spellcheck="false">
+                            <input class="form-input upper-mono" type="text" id="guessWord" autocomplete="off" spellcheck="false" placeholder="Loading dictionary...">
                         </div>
 
                         <div class="input-group">
