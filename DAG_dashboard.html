@@ -268,10 +268,14 @@
             <div class="flex flex-wrap items-center gap-2 text-xs">
               <!-- Layout Selector -->
               <div class="flex bg-slate-950 p-1 rounded-lg border border-slate-800">
-                <button class="px-2.5 py-1 text-[11px] font-medium rounded transition text-slate-400 hover:text-white" id="graph-layout-ud" title="Top-Down Hierarchy">Top-Down</button> <button class="px-2.5 py-1 text-[11px] font-medium rounded transition text-slate-400 hover:text-white" id="graph-layout-lr" title="Left-Right Flow">Left-Right</button> <button class="px-2.5 py-1 text-[11px] font-medium rounded transition bg-brand-600 text-white" id="graph-layout-free" title="Force-Directed Organic Cluster">Organic</button>
+                <button class="px-2.5 py-1 text-[11px] font-medium rounded transition bg-brand-600 text-white" id="graph-layout-free" title="Force-Directed Organic Cluster">Organic</button>
+                <button class="px-2.5 py-1 text-[11px] font-medium rounded transition text-slate-400 hover:text-white" id="graph-layout-circle" title="Circular Force-Directed Layout">Circular</button>
               </div>
               <!-- Broken Edges Toggle -->
-              <button class="px-2.5 py-1 text-[11px] font-medium bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-lg transition flex items-center gap-1.5" id="graph-toggle-broken"><i class="fa-solid fa-eye text-rose-400"></i> <span id="toggle-broken-label">Broken Arcs (On)</span></button>
+              <button class="px-2.5 py-1 text-[11px] font-medium bg-rose-950/60 hover:bg-rose-900/60 text-rose-300 border border-rose-800/60 rounded-lg transition flex items-center gap-1.5" id="graph-toggle-broken">
+                <i class="fa-solid fa-eye-slash text-rose-400"></i>
+                <span id="toggle-broken-label">Broken Arcs (Off)</span>
+              </button>
               <!-- Center Graph -->
               <button class="px-2.5 py-1 text-[11px] font-medium bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-lg transition" id="btn-center-graph" title="Center View"><i class="fa-solid fa-expand text-brand-400"></i></button>
             </div>
@@ -390,8 +394,8 @@ Alabama, Georgia, 7" rows="4"></textarea>
       let previousRanks = {};
       let lastCalculatedRanks = {};
       // Graph Visualizer Controls State
-      let graphLayoutMode = 'free'; // 'UD', 'LR', or 'free'
-      let showBrokenEdges = true;
+      let graphLayoutMode = 'free'; // 'free' (Organic) or 'circle' (Circular)
+      let showBrokenEdges = false;
       let selectedNodeId = null;
       let currentGraphAnalysis = null;
       // Default Sample Dataset
@@ -579,9 +583,8 @@ Alabama, Georgia, 7" rows="4"></textarea>
           });
         });
         // Graph visualizer layout & display controls
-        document.getElementById('graph-layout-ud').addEventListener('click', () => setGraphLayout('UD'));
-        document.getElementById('graph-layout-lr').addEventListener('click', () => setGraphLayout('LR'));
         document.getElementById('graph-layout-free').addEventListener('click', () => setGraphLayout('free'));
+        document.getElementById('graph-layout-circle').addEventListener('click', () => setGraphLayout('circle'));
         document.getElementById('graph-toggle-broken').addEventListener('click', toggleBrokenEdges);
         document.getElementById('btn-center-graph').addEventListener('click', () => {
           if (visNetworkInstance) visNetworkInstance.fit({
@@ -662,16 +665,21 @@ Alabama, Georgia, 7" rows="4"></textarea>
 
       function setGraphLayout(mode) {
         graphLayoutMode = mode;
-        const btnUd = document.getElementById('graph-layout-ud');
-        const btnLr = document.getElementById('graph-layout-lr');
+
         const btnFree = document.getElementById('graph-layout-free');
-        [btnUd, btnLr, btnFree].forEach(btn => {
-          btn.className = "px-2.5 py-1 text-[11px] font-medium rounded transition text-slate-400 hover:text-white";
-        });
-        if (mode === 'UD') btnUd.className = "px-2.5 py-1 text-[11px] font-medium rounded transition bg-brand-600 text-white";
-        if (mode === 'LR') btnLr.className = "px-2.5 py-1 text-[11px] font-medium rounded transition bg-brand-600 text-white";
-        if (mode === 'free') btnFree.className = "px-2.5 py-1 text-[11px] font-medium rounded transition bg-brand-600 text-white";
+        const btnCircle = document.getElementById('graph-layout-circle');
+
+        const inactiveClass = "px-2.5 py-1 text-[11px] font-medium rounded transition text-slate-400 hover:text-white";
+        const activeClass = "px-2.5 py-1 text-[11px] font-medium rounded transition bg-brand-600 text-white";
+
+        btnFree.className = inactiveClass;
+        btnCircle.className = inactiveClass;
+
+        if (mode === 'free') btnFree.className = activeClass;
+        if (mode === 'circle') btnCircle.className = activeClass;
+
         resetVisNetworkInstance();
+
         if (currentGraphAnalysis) {
           renderGraphSVG(currentGraphAnalysis);
         }
@@ -1624,28 +1632,36 @@ Alabama, Georgia, 7" rows="4"></textarea>
           if (!teamsByTier[tier]) teamsByTier[tier] = [];
           teamsByTier[tier].push(team);
         });
-        // Calculate seed initial coordinates (x, y) based on tier and index within tier
+        // Calculate seed initial coordinates
         const nodeSeedPositions = {};
-        Object.keys(teamsByTier).forEach(tierKey => {
-          const tier = parseInt(tierKey, 10);
-          const tierTeams = teamsByTier[tierKey];
-          tierTeams.forEach((team, idx) => {
-            // Center nodes horizontally relative to tier width
-            const spreadOffset = (idx - (tierTeams.length - 1) / 2) * 160;
-            if (graphLayoutMode === 'LR') {
-              nodeSeedPositions[team] = {
-                x: tier * 200,
-                y: spreadOffset
-              };
-            } else {
-              // 'UD' or organic 'free' mode
+
+        if (graphLayoutMode === 'circle') {
+          const count = graphAnalysis.teams.length;
+          const radius = Math.max(180, count * 35);
+
+          graphAnalysis.teams.forEach((team, idx) => {
+            const angle = (2 * Math.PI * idx / Math.max(count, 1)) - Math.PI / 2;
+
+            nodeSeedPositions[team] = {
+              x: radius * Math.cos(angle),
+              y: radius * Math.sin(angle)
+            };
+          });
+        } else {
+          Object.keys(teamsByTier).forEach(tierKey => {
+            const tier = parseInt(tierKey, 10);
+            const tierTeams = teamsByTier[tierKey];
+
+            tierTeams.forEach((team, idx) => {
+              const spreadOffset = (idx - (tierTeams.length - 1) / 2) * 160;
+
               nodeSeedPositions[team] = {
                 x: spreadOffset,
                 y: tier * 120
               };
-            }
+            });
           });
-        });
+        }
         // Map vis-network nodes with seed coordinates or preserved existing coordinates
         const nodes = graphAnalysis.teams.map(team => {
           const stats = graphAnalysis.stats[team];
@@ -1745,19 +1761,16 @@ Alabama, Georgia, 7" rows="4"></textarea>
           nodes: new vis.DataSet(nodes),
           edges: new vis.DataSet(edges)
         };
-        const isHierarchical = (graphLayoutMode === 'UD' || graphLayoutMode === 'LR');
+          const isHierarchical = false;
+          const isCircular = graphLayoutMode === 'circle';
         const options = {
           layout: {
             hierarchical: {
-              enabled: isHierarchical,
-              direction: graphLayoutMode === 'LR' ? 'LR' : 'UD',
-              sortMethod: 'directed',
-              nodeSpacing: graphLayoutMode === 'LR' ? 100 : 150,
-              levelSeparation: graphLayoutMode === 'LR' ? 180 : 100
+              enabled: false
             }
           },
           physics: {
-            enabled: isHierarchical,
+            enabled: false,
             solver: 'barnesHut',
             stabilization: {
               enabled: true,
@@ -1767,10 +1780,10 @@ Alabama, Georgia, 7" rows="4"></textarea>
               fit: currentScale === null
             },
             barnesHut: {
-              gravitationalConstant: -2000,
-              centralGravity: 0.0,
-              springLength: 95,
-              springConstant: 0.04,
+              gravitationalConstant: isCircular ? -1000 : -2000,
+              centralGravity: isCircular ? 0.15 : 0.0,
+              springLength: isCircular ? 150 : 95,
+              springConstant: isCircular ? 0.02 : 0.04,
               damping: 0.09,
               avoidOverlap: 1
             }
@@ -1824,5 +1837,6 @@ Alabama, Georgia, 7" rows="4"></textarea>
         })[m]);
       }
     </script>
-  </body>
+  <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"262f9713ca77434bb53f9d610c644283","r":1,"spa":2}' crossorigin="anonymous"></script>
+</body>
 </html>
