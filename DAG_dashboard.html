@@ -158,12 +158,12 @@
             <div class="flex items-center justify-between mb-3 border-b border-slate-800 pb-3">
               <h3 class="text-sm font-bold text-slate-100 flex items-center gap-2"><i class="fa-solid fa-scissors text-emerald-400"></i> Loop-Breaking Method</h3><span class="px-2 py-0.5 text-[10px] font-bold rounded-full bg-slate-800 text-slate-400 border border-slate-700" id="cycle-badge">Checking...</span>
             </div>
-            <div class="space-y-2.5">
+            <div class="space-y-2.5 shrink-0">
               <label class="relative flex items-start p-3 rounded-lg border border-slate-800 bg-slate-950/60 hover:bg-slate-950 cursor-pointer transition">
                 <input type="radio" name="loop-method" value="fasWeighted" checked class="mt-0.5 text-brand-500 focus:ring-0 focus:ring-offset-0 bg-slate-900 border-slate-700">
                 <div class="ml-3 text-xs">
                   <span class="font-semibold text-slate-200 block">Method 1: Minimum Feedback Arc Set (Attenuated MOV Weighted)</span>
-                  <span class="text-slate-400 text-[11px] leading-relaxed">Optimal ordering that minimizes the total attenuated MOV of removed back-arcs. Exact for components up to 18 teams; Eades–Lin–Smyth + sifting above that.</span>
+                  <span class="text-slate-400 text-[11px] leading-relaxed">Minimizes the attenuated MOV of removed back-arcs. Exact up to 18 teams; larger groups refined by MILP.</span>
                 </div>
               </label>
 
@@ -171,7 +171,7 @@
                 <input type="radio" name="loop-method" value="fasUnweighted" class="mt-0.5 text-brand-500 focus:ring-0 focus:ring-offset-0 bg-slate-900 border-slate-700">
                 <div class="ml-3 text-xs">
                   <span class="font-semibold text-slate-200 block">Method 2: Minimum Feedback Arc Set (Unweighted)</span>
-                  <span class="text-slate-400 text-[11px] leading-relaxed">Optimal ordering that minimizes the absolute count of removed back-arcs.</span>
+                  <span class="text-slate-400 text-[11px] leading-relaxed">Minimizes the number of removed back-arcs.</span>
                 </div>
               </label>
 
@@ -185,9 +185,9 @@
             </div>
 
             <!-- Cycle Log Output -->
-            <div class="mt-4 pt-3 border-t border-slate-800">
-              <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-2">Cycle Resolution Log</span>
-              <div class="h-28 overflow-y-auto bg-slate-950 border border-slate-800/80 rounded-lg p-2.5 text-[11px] font-mono space-y-1.5" id="cycle-log">
+            <div class="mt-4 pt-3 border-t border-slate-800 flex-1 min-h-0 flex flex-col">
+              <span class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block mb-2 shrink-0">Cycle Resolution Log</span>
+              <div class="flex-1 min-h-[3.5rem] overflow-y-auto bg-slate-950 border border-slate-800/80 rounded-lg p-2.5 text-[11px] font-mono space-y-1.5" id="cycle-log">
                 <!-- Injected log entries -->
               </div>
             </div>
@@ -329,11 +329,11 @@
           <div class="border-t border-slate-800 pt-3">
             <h4 class="font-semibold text-sm text-emerald-400 mb-2">2. Loop Breaking Methods</h4>
             <ul class="space-y-2 text-slate-400">
-              <li><strong class="text-slate-200">Method 1 (Minimum Feedback Arc Set — Attenuated MOV Weighted):</strong> Finds the linear ordering whose backward arcs carry the smallest total hyperbolic-tangent-attenuated MOV, then severs exactly those arcs. Narrow victories are prioritised for removal.</li>
+              <li><strong class="text-slate-200">Method 1 (Minimum Feedback Arc Set — Attenuated MOV Weighted):</strong> Finds the linear ordering whose backward arcs carry the smallest total hyperbolic-tangent-attenuated MOV, then severs exactly those arcs. Narrow victories are prioritised for removal. Components of more than 18 teams start with Eades–Lin–Smyth + sifting and refine asynchronously via HiGHS MILP.</li>
               <li><strong class="text-slate-200">Method 2 (Minimum Feedback Arc Set — Unweighted):</strong> The same ordering problem with a cost of one unit per removed arc, minimising the number of severed games.</li>
               <li><strong class="text-slate-200">Method 3 (Sever Shortest Loop):</strong> Repeatedly finds a shortest cycle by BFS (restricted to non-trivial strongly connected components) and severs every arc of that cycle, including repeated matchups between the same pair. If any cycle survives, Method 1 is applied as a safety net.</li>
             </ul>
-            <p class="text-slate-500 mt-2">Exact minimum feedback arc set is NP-hard. Components of at most 18 teams are solved exactly by dynamic programming over subsets; larger components use the Eades–Lin–Smyth ordering heuristic plus a sifting improvement pass. The cycle log reports which solver ran, and acyclicity is verified with an iterative depth-first search after breaking.</p>
+            <p class="text-slate-500 mt-2">Exact minimum feedback arc set is NP-hard. Components of at most 18 teams are solved exactly by dynamic programming over subsets. Larger components (&gt; 18 teams) start with the Eades–Lin–Smyth ordering heuristic plus a sifting improvement pass, so the table and graph appear instantly, and are then refined asynchronously by an exact HiGHS MILP solve (highs-js WebAssembly in a background Web Worker, 20 s limit per component). The MILP adds cycle constraints lazily, so even a 130+ team component is usually proven optimal in about a second. If a better or proven-optimal ordering is found the results update automatically; if HiGHS cannot be loaded (e.g. offline) the heuristic result is kept. The cycle log reports which solver ran (<code>exact-dp</code>, <code>heuristic-els</code> or <code>exact-milp</code>), and acyclicity is verified with an iterative depth-first search after breaking.</p>
           </div>
           <div class="border-t border-slate-800 pt-3">
             <h4 class="font-semibold text-sm text-amber-400 mb-1">3. Path Score Ratings (DAG model)</h4>
@@ -670,13 +670,15 @@ Alabama, Georgia, 7" rows="4"></textarea>
           var cyclesFound = 0;
           var brokenCount = 0;
           var fallback = false;
+          var fasInfo = null;
           var method = METHODS[loopMethod] ? loopMethod : 'fasWeighted';
 
           if (teams.length === 0) {
             return {
               teams: teams, edges: edges, activeEdges: [], tiers: new Map(), topoOrder: [],
               isDag: true, k: k, loopMethod: method, cyclesFound: 0, brokenCount: 0,
-              fallback: false, hasCycles: false, cycleLogs: [{ kind: 'info', text: 'No games recorded yet.' }]
+              fallback: false, hasCycles: false, fasInfo: null,
+              cycleLogs: [{ kind: 'info', text: 'No games recorded yet.' }]
             };
           }
 
@@ -720,19 +722,14 @@ Alabama, Georgia, 7" rows="4"></textarea>
                 brokenCount++;
               });
             }
-            cycleLogs.push({
-              kind: fas.removedEdges.length ? 'break' : 'info',
-              text: (fas.removedEdges.length
-                ? METHODS[method].label + ' removed ' + fas.removedEdges.length + ' arc(s) across ' + fas.components + ' cyclic component(s)'
-                : 'No cyclic component needed breaking') +
-                ' · cost ' + fas.totalCost.toFixed(2) + ' · solver ' + fas.solver
-            });
-            fas.removedEdges.forEach(function (edge) {
-              cycleLogs.push({
-                kind: 'break',
-                text: 'Severed ' + edge.winner + ' → ' + edge.loser + ' (MOV ' + edge.mov + ', attenuated ' + edge.attenuatedMov.toFixed(2) + ').'
-              });
-            });
+            fasInfo = {
+              weighted: weighted,
+              componentResults: fas.componentResults,
+              totalCost: fas.totalCost,
+              solver: fas.solver,
+              components: fas.components
+            };
+            cycleLogs.push.apply(cycleLogs, buildFasLogs(method, fas.removedEdges, fas.totalCost, fas.solver, fas.components));
           }
 
           var activeEdges = edges.filter(function (e) { return e.active; });
@@ -771,8 +768,27 @@ Alabama, Georgia, 7" rows="4"></textarea>
             brokenCount: brokenCount,
             fallback: fallback,
             hasCycles: cyclesFound > 0 || brokenCount > 0,
+            fasInfo: fasInfo,
             cycleLogs: cycleLogs
           };
+        }
+
+        /* Summary + per-arc log lines for a feedback-arc-set result (shared by the first pass and MILP refinement). */
+        function buildFasLogs(method, removedEdges, totalCost, solverLabel, componentCount) {
+          var logs = [{
+            kind: removedEdges.length ? 'break' : 'info',
+            text: (removedEdges.length
+              ? METHODS[method].label + ' removed ' + removedEdges.length + ' arc(s) across ' + componentCount + ' cyclic component(s)'
+              : 'No cyclic component needed breaking') +
+              ' · cost ' + totalCost.toFixed(2) + ' · solver ' + solverLabel
+          }];
+          removedEdges.forEach(function (edge) {
+            logs.push({
+              kind: 'break',
+              text: 'Severed ' + edge.winner + ' → ' + edge.loser + ' (MOV ' + edge.mov + ', attenuated ' + edge.attenuatedMov.toFixed(2) + ').'
+            });
+          });
+          return logs;
         }
 
         /* ---------- strongly connected components (iterative Tarjan) ---------- */
@@ -837,9 +853,10 @@ Alabama, Georgia, 7" rows="4"></textarea>
         /* SCCs decompose cycles independently, so solving each component is exact overall. */
         function solveMinimumFeedbackArcSet(teams, edges, isWeighted) {
           if (teams.length === 0 || edges.length === 0) {
-            return { removedEdges: [], totalCost: 0, solver: 'none', components: 0 };
+            return { removedEdges: [], totalCost: 0, solver: 'none', components: 0, componentResults: [] };
           }
           var sccs = findSCCsIterative(teams, edges);
+          var componentResults = [];
           var removedEdges = [];
           var totalCost = 0;
           var solvers = [];
@@ -855,6 +872,13 @@ Alabama, Georgia, 7" rows="4"></textarea>
             removedEdges.push.apply(removedEdges, res.removedEdges);
             totalCost += res.cost;
             solvers.push(res.solver);
+            componentResults.push({
+              nodes: scc.slice(),
+              edges: subEdges,
+              removedEdges: res.removedEdges,
+              cost: res.cost,
+              solver: res.solver
+            });
             components++;
           }
 
@@ -862,7 +886,8 @@ Alabama, Georgia, 7" rows="4"></textarea>
             removedEdges: removedEdges,
             totalCost: totalCost,
             solver: solvers.length === 0 ? 'none' : Array.from(new Set(solvers)).join('+'),
-            components: components
+            components: components,
+            componentResults: componentResults
           };
         }
 
@@ -1137,6 +1162,363 @@ Alabama, Georgia, 7" rows="4"></textarea>
           });
           return { removedEdges: removed, cost: total, solver: 'heuristic-els' };
         }
+
+        /* ---------- exact MILP support (solved off-thread by highs-js) ---------- */
+
+        var MFAS_CUT_LIMIT = 20000;   // cap on 3-cycle cuts so dense components cannot explode the LP text
+
+        /* One entry { i, j, w } per distinct ordered node pair of an SCC (parallel games merged; weight is the
+           summed attenuated MOV, or the game count when unweighted). Plain data, safe to post to a worker. */
+        function aggregateMFASArcs(nodes, componentEdges, isWeighted) {
+          var n = nodes.length;
+          var indexOf = new Map();
+          nodes.forEach(function (node, idx) { indexOf.set(node, idx); });
+          var weightOf = new Map();                       // i * n + j -> aggregated weight
+          (componentEdges || []).forEach(function (e) {
+            var i = indexOf.get(e.winner);
+            var j = indexOf.get(e.loser);
+            if (i === undefined || j === undefined || i === j) return;
+            var w = isWeighted ? e.attenuatedMov : 1;
+            if (!(w > 0)) return;
+            var key = i * n + j;
+            weightOf.set(key, (weightOf.get(key) || 0) + w);
+          });
+          var keys = Array.from(weightOf.keys()).sort(function (a, b) { return a - b; });
+          var arcs = keys.map(function (key) { return { i: Math.floor(key / n), j: key % n, w: weightOf.get(key) }; });
+          return { n: n, arcs: arcs, weightOf: weightOf };
+        }
+
+        /* CPLEX-LP text for one SCC (compact big-M formulation). Parallel arcs (u,v) are merged into one binary y_u_v whose
+           weight is the summed attenuated MOV (weighted) or the game count (unweighted), so the
+           objective equals the cost used by the DP / heuristic solvers.
+           Variables: x<i> in [0, n-1] = position of node i; y_<i>_<j> = 1 when arc i->j is a back arc. */
+        function buildMFASLPProblem(nodes, componentEdges, isWeighted) {
+          var agg = aggregateMFASArcs(nodes, componentEdges, isWeighted);
+          var n = agg.n;
+          var arcs = agg.arcs;
+          var weightOf = agg.weightOf;
+          var out = [];
+          for (var r = 0; r < n; r++) out.push([]);
+          arcs.forEach(function (a) { out[a.i].push(a.j); });
+          function yName(i, j) { return 'y_' + i + '_' + j; }
+          function hasArc(i, j) { return weightOf.has(i * n + j); }
+
+          var lines = ['Minimize'];
+          var terms = arcs.map(function (a) { return a.w.toFixed(9) + ' ' + yName(a.i, a.j); });
+          if (terms.length === 0) terms.push('0 x0');
+          for (var t = 0; t < terms.length; t += 8) {
+            lines.push((t === 0 ? ' obj: ' : '   + ') + terms.slice(t, t + 8).join(' + '));
+          }
+
+          lines.push('Subject To');
+          arcs.forEach(function (a, ci) {
+            lines.push(' ord' + ci + ': x' + a.j + ' - x' + a.i + ' + ' + n + ' ' + yName(a.i, a.j) + ' >= 1');
+          });
+
+          /* Tightening cuts: every directed 2-cycle / 3-cycle needs at least one back arc. */
+          var cut = 0;
+          arcs.forEach(function (a) {
+            if (a.i < a.j && hasArc(a.j, a.i)) {
+              lines.push(' cut2_' + (cut++) + ': ' + yName(a.i, a.j) + ' + ' + yName(a.j, a.i) + ' >= 1');
+            }
+          });
+          var triangles = 0;
+          for (var i = 0; i < n && triangles < MFAS_CUT_LIMIT; i++) {
+            var outI = out[i];
+            for (var a1 = 0; a1 < outI.length && triangles < MFAS_CUT_LIMIT; a1++) {
+              var j = outI[a1];
+              if (j < i) continue;                         // i is the smallest index in the cycle (each cycle once)
+              var outJ = out[j];
+              for (var a2 = 0; a2 < outJ.length && triangles < MFAS_CUT_LIMIT; a2++) {
+                var k = outJ[a2];
+                if (k <= i || k === j || !hasArc(k, i)) continue;
+                lines.push(' cut3_' + (cut++) + ': ' + yName(i, j) + ' + ' + yName(j, k) + ' + ' + yName(k, i) + ' >= 1');
+                triangles++;
+              }
+            }
+          }
+
+          lines.push('Bounds');
+          for (var p = 0; p < n; p++) lines.push(' 0 <= x' + p + ' <= ' + (n - 1));
+
+          lines.push('Binary');
+          var names = arcs.map(function (a) { return yName(a.i, a.j); });
+          for (var b = 0; b < names.length; b += 10) lines.push(' ' + names.slice(b, b + 10).join(' '));
+
+          lines.push('End');
+          return lines.join('\n') + '\n';
+        }
+
+
+        /* Exact MFAS by lazy cycle constraints (hitting-set formulation, no position variables):
+             minimise sum w_a y_a   s.t.  sum_{a in C} y_a >= 1 for every directed cycle C.
+           Cycles are generated on demand: solve the LP relaxation, add the most violated cycles (shortest cycle
+           under arc lengths y, Dijkstra from every node), repeat; then solve the binary problem and keep adding
+           cycles until the chosen arc set leaves no cycle. The relaxation is far tighter than a big-M ordering
+           model, and every intermediate objective is a proven lower bound.
+           `solveLP(lpText, options)` is injected (highs-js in the worker, any solver in tests), keeping this pure.
+           It is serialised into the Web Worker with Function#toString, so it must stay self-contained.
+           Returns { status: 'Optimal' | 'Time limit reached' | 'Error', objective, lowerBound, order, rounds, cycles }
+           where `order` lists node indices (first = most dominant) and is only set for a proven optimum. */
+        function solveMFASExactCycles(solveLP, n, arcs, options) {
+          var opts = options || {};
+          var now = opts.now || Date.now;
+          var deadline = now() + (opts.timeLimit > 0 ? opts.timeLimit : 30) * 1000;
+          var maxLpRounds = opts.maxLpRounds > 0 ? opts.maxLpRounds : 60;
+          var m = arcs.length;
+          var eps = 1e-6;
+          var cycles = [];
+          var seen = new Set();
+          var rounds = 0;
+          var lowerBound = 0;
+
+          var out = [];
+          for (var r = 0; r < n; r++) out.push([]);
+          arcs.forEach(function (a, ai) { out[a.i].push({ to: a.j, ai: ai }); });
+
+          function result(status, extra) {
+            var res = { status: status, objective: null, lowerBound: lowerBound, order: null, rounds: rounds, cycles: cycles.length };
+            for (var key in (extra || {})) res[key] = extra[key];
+            return res;
+          }
+          function numeric(a, b) { return a - b; }
+
+          /* Cycles whose total y-length is < 1 (violated). complete=false when the deadline cut the search short. */
+          function separate(y, maxCuts) {
+            var found = new Map();
+            var dist = new Float64Array(n);
+            var par = new Int32Array(n);
+            var parArc = new Int32Array(n);
+            var done = new Uint8Array(n);
+            for (var s = 0; s < n; s++) {
+              if (now() > deadline) return { cuts: [], complete: false };
+              dist.fill(Infinity); par.fill(-1); parArc.fill(-1); done.fill(0);
+              dist[s] = 0;
+              for (;;) {
+                var u = -1;
+                var best = Infinity;
+                for (var v = 0; v < n; v++) if (!done[v] && dist[v] < best) { best = dist[v]; u = v; }
+                if (u < 0 || best >= 1 - eps) break;
+                done[u] = 1;
+                var list = out[u];
+                for (var e = 0; e < list.length; e++) {
+                  var to = list[e].to;
+                  var len = y[list[e].ai];
+                  if (to === s) {
+                    var total = dist[u] + len;
+                    if (total < 1 - eps) {
+                      var cyc = [list[e].ai];
+                      for (var c = u; c !== s; c = par[c]) cyc.push(parArc[c]);
+                      var key = cyc.slice().sort(numeric).join(',');
+                      var prev = found.get(key);
+                      if (!prev || prev.len > total) found.set(key, { arcs: cyc, len: total, key: key });
+                    }
+                  } else if (!done[to] && dist[u] + len < dist[to]) {
+                    dist[to] = dist[u] + len; par[to] = u; parArc[to] = list[e].ai;
+                  }
+                }
+              }
+            }
+            var cuts = Array.from(found.values()).sort(function (p, q) { return p.len - q.len; }).slice(0, maxCuts);
+            return { cuts: cuts, complete: true };
+          }
+
+          /* Returns how many genuinely new cycles were added. */
+          function addCycles(cuts) {
+            var added = 0;
+            for (var i = 0; i < cuts.length; i++) {
+              if (seen.has(cuts[i].key)) continue;
+              seen.add(cuts[i].key);
+              cycles.push(cuts[i].arcs);
+              added++;
+            }
+            return added;
+          }
+
+          function lpText(binary) {
+            var lines = ['Minimize'];
+            var terms = arcs.map(function (a, ai) { return a.w.toFixed(9) + ' y' + ai; });
+            for (var t = 0; t < terms.length; t += 8) lines.push((t === 0 ? ' obj: ' : '   + ') + terms.slice(t, t + 8).join(' + '));
+            lines.push('Subject To');
+            cycles.forEach(function (cyc, k) { lines.push(' c' + k + ': ' + cyc.map(function (ai) { return 'y' + ai; }).join(' + ') + ' >= 1'); });
+            if (binary) {
+              lines.push('Binary');
+              for (var b = 0; b < m; b += 12) {
+                var names = [];
+                for (var q = b; q < Math.min(m, b + 12); q++) names.push('y' + q);
+                lines.push(' ' + names.join(' '));
+              }
+            } else {
+              lines.push('Bounds');
+              for (var p = 0; p < m; p++) lines.push(' 0 <= y' + p + ' <= 1');
+            }
+            lines.push('End');
+            return lines.join('\n') + '\n';
+          }
+
+          function readY(sol, roundIt) {
+            var y = new Float64Array(m);
+            for (var ai = 0; ai < m; ai++) {
+              var col = sol.Columns ? sol.Columns['y' + ai] : null;
+              var value = col ? Number(col.Primal) : 0;
+              y[ai] = isFinite(value) ? (roundIt ? Math.round(value) : value) : 0;
+            }
+            return y;
+          }
+
+          /* Topological order of the arcs that were NOT removed (Kahn, ties by index). */
+          function finish(y) {
+            var cost = 0;
+            var indeg = new Array(n).fill(0);
+            var adj = [];
+            for (var i = 0; i < n; i++) adj.push([]);
+            arcs.forEach(function (a, ai) {
+              if (y[ai] > 0.5) return;
+              adj[a.i].push(a.j); indeg[a.j]++;
+            });
+            var queue = [];
+            for (var v = 0; v < n; v++) if (indeg[v] === 0) queue.push(v);
+            var order = [];
+            for (var h = 0; h < queue.length; h++) {
+              order.push(queue[h]);
+              adj[queue[h]].forEach(function (to) { if (--indeg[to] === 0) queue.push(to); });
+            }
+            if (order.length !== n) return result('Error', { message: 'removed arc set still contains a cycle' });
+            var pos = new Array(n);
+            order.forEach(function (node, rank) { pos[node] = rank; });
+            arcs.forEach(function (a) { if (pos[a.i] > pos[a.j]) cost += a.w; });
+            return result('Optimal', { objective: cost, order: order });
+          }
+
+          if (m === 0) return finish(new Float64Array(0));
+          var seed = separate(new Float64Array(m), 150);
+          if (!seed.complete) return result('Time limit reached');
+          addCycles(seed.cuts);
+          if (cycles.length === 0) return finish(new Float64Array(m));
+
+          /* Phase 1: cutting-plane loop on the LP relaxation (every objective is a proven lower bound). */
+          for (var lp = 0; lp < maxLpRounds && now() < deadline; lp++) {
+            var relaxed = solveLP(lpText(false), {});
+            if (!relaxed || relaxed.Status !== 'Optimal') break;
+            lowerBound = Math.max(lowerBound, relaxed.ObjectiveValue);
+            rounds++;
+            if (opts.onProgress) opts.onProgress({ phase: 'lp', round: rounds, cycles: cycles.length, lowerBound: lowerBound });
+            var sepLp = separate(readY(relaxed, false), 150);
+            if (!sepLp.complete || addCycles(sepLp.cuts) === 0) break;
+          }
+
+          /* Phase 2: binary problem; add the cycles it leaves open until the removed arc set is feasible. */
+          for (;;) {
+            var remaining = (deadline - now()) / 1000;
+            if (remaining < 0.05) return result('Time limit reached');
+            var sol = solveLP(lpText(true), { time_limit: remaining, mip_rel_gap: 0 });
+            rounds++;
+            if (!sol || sol.Status !== 'Optimal') return result('Time limit reached');
+            lowerBound = Math.max(lowerBound, sol.ObjectiveValue);
+            if (opts.onProgress) opts.onProgress({ phase: 'mip', round: rounds, cycles: cycles.length, lowerBound: lowerBound });
+            var y = readY(sol, true);
+            var sep = separate(y, 200);
+            if (!sep.complete) return result('Time limit reached');
+            if (sep.cuts.length === 0) return finish(y);
+            if (addCycles(sep.cuts) === 0) return result('Error', { message: 'cycle separation made no progress' });
+          }
+        }
+
+        function componentKey(nodes) { return nodes.slice().sort(compareNames).join('\u0000'); }
+
+        /* Components of the last first-pass solve that are still on the heuristic and big enough for MILP. */
+        function getRefinableComponents(analysis) {
+          var info = analysis && analysis.fasInfo;
+          if (!info || !info.componentResults) return [];
+          var list = [];
+          info.componentResults.forEach(function (res, index) {
+            if (res.nodes.length > EXACT_MFAS_LIMIT && res.solver === 'heuristic-els' && !res.refined) {
+              list.push({ index: index, nodes: res.nodes, edges: res.edges, cost: res.cost });
+            }
+          });
+          return list;
+        }
+
+        /* Adopt an exact ordering (names, first = most dominant) for one SCC of `analysis` in place.
+           Only strictly cheaper orderings change the broken-arc set; an equal-cost ordering just relabels
+           the solver, and a worse or invalid one is rejected, so refinement can never degrade the result.
+           `games` is accepted for API symmetry with processBeatGraph and is not needed here.
+           `proven` (default true) is false for time-limited solves: an unproven, non-improving order is
+           not allowed to relabel the component as exact. */
+        function applyExactComponentOrder(analysis, games, componentNodes, orderedNodeNames, isWeighted, solverTag, proven) {
+          var info = analysis && analysis.fasInfo;
+          if (!info || !METHODS[analysis.loopMethod] || analysis.loopMethod === 'shortestLoop') {
+            return { applied: false, changed: false, reason: 'no feedback-arc-set data' };
+          }
+          var key = componentKey(componentNodes);
+          var comp = null;
+          for (var ci = 0; ci < info.componentResults.length; ci++) {
+            if (componentKey(info.componentResults[ci].nodes) === key) { comp = info.componentResults[ci]; break; }
+          }
+          if (!comp) return { applied: false, changed: false, reason: 'component not found' };
+
+          var posOf = new Map();
+          (orderedNodeNames || []).forEach(function (name, rank) { if (!posOf.has(name)) posOf.set(name, rank); });
+          if (posOf.size !== comp.nodes.length || !comp.nodes.every(function (t) { return posOf.has(t); })) {
+            return { applied: false, changed: false, reason: 'order is not a permutation of the component' };
+          }
+
+          var removed = [];
+          var cost = 0;
+          comp.edges.forEach(function (e) {
+            if (posOf.get(e.winner) > posOf.get(e.loser)) { removed.push(e); cost += isWeighted ? e.attenuatedMov : 1; }
+          });
+          var tol = 1e-9 * Math.max(1, Math.abs(comp.cost));
+          if (cost > comp.cost + tol) {
+            return { applied: false, changed: false, reason: 'order is worse than the current solution', cost: cost, previousCost: comp.cost };
+          }
+
+          var previousCost = comp.cost;
+          var changed = cost < comp.cost - tol;
+          comp.refined = true;
+          if (!changed && proven === false) {
+            return { applied: true, changed: false, proven: false, cost: comp.cost, previousCost: previousCost, componentCost: cost };
+          }
+          comp.solver = solverTag || 'exact-milp';
+          if (changed) {
+            var reason = METHODS[analysis.loopMethod].reason;
+            comp.edges.forEach(function (e) {
+              var broken = posOf.get(e.winner) > posOf.get(e.loser);
+              e.active = !broken;
+              e.reason = broken ? reason + ' — att. MOV ' + e.attenuatedMov.toFixed(2) : '';
+            });
+            comp.removedEdges = removed;
+            comp.cost = cost;
+          }
+
+          /* Re-derive everything that depends on the broken-arc set. */
+          var allRemoved = [];
+          var totalCost = 0;
+          var solvers = [];
+          info.componentResults.forEach(function (res) {
+            allRemoved.push.apply(allRemoved, res.removedEdges);
+            totalCost += res.cost;
+            if (solvers.indexOf(res.solver) < 0) solvers.push(res.solver);
+          });
+          info.totalCost = totalCost;
+          info.solver = solvers.join('+');
+
+          analysis.activeEdges = analysis.edges.filter(function (e) { return e.active; });
+          analysis.brokenCount = allRemoved.length;
+          analysis.cyclesFound = allRemoved.length > 0 ? 1 : 0;
+          analysis.hasCycles = analysis.brokenCount > 0;
+          var dag = isAcyclic(analysis.teams, analysis.activeEdges);
+          var topo = computeTopologicalTiers(analysis.teams, analysis.activeEdges);
+          analysis.tiers = topo.levels;
+          analysis.topoOrder = topo.order;
+          analysis.isDag = dag && topo.isDag;
+          var logs = buildFasLogs(analysis.loopMethod, allRemoved, totalCost, info.solver, info.components);
+          if (!analysis.isDag) logs.push({ kind: 'warn', text: 'Warning: the active arc set is still cyclic; rankings are provisional.' });
+          analysis.cycleLogs = logs;
+
+          return { applied: true, changed: changed, proven: proven !== false, cost: comp.cost, previousCost: previousCost, componentCost: cost };
+        }
+
 
         /* Longest-path level per team (tier rows) + a usable topological order. */
         function computeTopologicalTiers(teams, activeEdges) {
@@ -1555,6 +1937,12 @@ Alabama, Georgia, 7" rows="4"></textarea>
           solveMFASTviaDP: solveMFASTviaDP,
           solveMFASGreedy: solveMFASGreedy,
           orderCost: orderCost,
+          buildMFASLPProblem: buildMFASLPProblem,
+          aggregateMFASArcs: aggregateMFASArcs,
+          solveMFASExactCycles: solveMFASExactCycles,
+          getRefinableComponents: getRefinableComponents,
+          applyExactComponentOrder: applyExactComponentOrder,
+          buildFasLogs: buildFasLogs,
           computeTopologicalTiers: computeTopologicalTiers,
           computePathScores: computePathScores,
           computeKeener: computeKeener,
@@ -1715,20 +2103,252 @@ Alabama, Georgia, 7" rows="4"></textarea>
           updateApp({ reseed: true });
         }
 
+        /* Captures the last painted ranking as the baseline for the next recalculation. Renders only ever
+           update lastCalculatedRanks, so background MILP refinement cannot clobber this comparison. */
         function snapshotCurrentRanks() { previousRanks = Object.assign({}, lastCalculatedRanks); }
 
         /* ---------- pipeline ---------- */
 
         function updateApp(options) {
           var opts = options || {};
+          cancelRefinement();                       // any in-flight MILP belongs to the previous data set
           buildTeamForms();
           updateDatalist();
           renderGameHistory();
           var analysis = C.processBeatGraph(games, loopMethod);
           analysis.stats = {};
           currentGraphAnalysis = analysis;
+          var refining = prepareRefinement(analysis);
           recomputeStats();
-          applyRenderedModel(analysis, opts);
+          applyRenderedModel(analysis, opts);       // immediate render from exact-dp / heuristic-els
+          if (refining) scheduleRefinement(analysis);
+        }
+
+        /* ---------- background exact MILP refinement (highs-js in a Web Worker) ---------- */
+
+        var MILP_TIME_LIMIT = 20.0;                 // seconds per component (cycle-cut solves finish in well under 1 s on the sample data)
+        var MILP_OFFLINE_RETRY_MS = 30000;          // do not hammer the CDN while it is unreachable
+        var refine = { generation: 0, worker: null, blobUrl: null, job: null, offlineUntil: 0 };
+
+        /* Worker body. Serialised with Function#toString into a Blob, so it must not touch outer scope. */
+        function dagMilpWorkerMain() {
+          /* lovasoa.github.io/highs-js/highs.js now 404s (project moved), so pinned npm builds are used.
+             1.16.0 first: highs 1.8.0 aborts ("RuntimeError: Aborted()") on the 134-team CFB model. It stays as a
+             last resort because the cycle-cut formulation below also solves correctly on it. */
+          var SOURCES = [
+            { script: 'https://cdn.jsdelivr.net/npm/highs@1.16.0/build/highs.js', base: 'https://cdn.jsdelivr.net/npm/highs@1.16.0/build/' },
+            { script: 'https://unpkg.com/highs@1.16.0/build/highs.js', base: 'https://unpkg.com/highs@1.16.0/build/' },
+            { script: 'https://cdn.jsdelivr.net/npm/highs@1.8.0/build/highs.js', base: 'https://cdn.jsdelivr.net/npm/highs@1.8.0/build/' }
+          ];
+          var highsPromise = null;                  // cached: the .wasm is fetched and instantiated once per worker
+
+          function loadHighs() {
+            if (highsPromise) return highsPromise;
+            highsPromise = (async function () {
+              var lastError = null;
+              for (var i = 0; i < SOURCES.length; i++) {
+                var source = SOURCES[i];
+                try {
+                  importScripts(source.script);
+                  if (typeof self.Module !== 'function') throw new Error('highs-js loader not found');
+                  return await self.Module({ locateFile: function (file) { return source.base + file; } });
+                } catch (error) {
+                  lastError = error;
+                }
+              }
+              throw lastError || new Error('highs-js could not be loaded');
+            })();
+            highsPromise.catch(function () { highsPromise = null; });   // allow a retry once back online
+            return highsPromise;
+          }
+
+          function describe(error) { return String((error && error.message) || error || 'unknown error'); }
+
+          self.onmessage = function (event) {
+            var msg = event.data || {};
+            if (msg.type !== 'solve') return;
+            loadHighs().then(function (highs) {
+              var started = Date.now();
+              try {
+                /* solveMFASExactCycles is injected above this function by ensureRefineWorker (from DAGCore). */
+                var result = solveMFASExactCycles(function (text, options) { return highs.solve(text, options); }, msg.n, msg.arcs, {
+                  timeLimit: msg.timeLimit,
+                  onProgress: function (p) {
+                    self.postMessage({ type: 'progress', requestId: msg.requestId, phase: p.phase, round: p.round, cycles: p.cycles, lowerBound: p.lowerBound });
+                  }
+                });
+                result.type = 'result';
+                result.requestId = msg.requestId;
+                result.elapsedMs = Date.now() - started;
+                self.postMessage(result);
+              } catch (error) {
+                highsPromise = null;                // a wasm abort can leave the instance unusable: rebuild next time
+                self.postMessage({ type: 'error', requestId: msg.requestId, message: describe(error) });
+              }
+            }, function (error) {
+              self.postMessage({ type: 'unavailable', requestId: msg.requestId, message: describe(error) });
+            });
+          };
+        }
+
+        function ensureRefineWorker() {
+          if (refine.worker) return refine.worker;
+          if (typeof Worker === 'undefined' || typeof Blob === 'undefined' || !window.URL || !URL.createObjectURL) return null;
+          try {
+            if (!refine.blobUrl) {
+              /* the pure cycle-cut solver comes from DAGCore, so the worker runs exactly the code that is unit-tested */
+              var source = C.solveMFASExactCycles.toString() + '\n(' + dagMilpWorkerMain.toString() + ')();';
+              refine.blobUrl = URL.createObjectURL(new Blob([source], { type: 'text/javascript' }));
+            }
+            var worker = new Worker(refine.blobUrl);
+            worker.onmessage = onRefineMessage;
+            worker.onerror = function (event) {
+              if (event && event.preventDefault) event.preventDefault();
+              if (refine.worker === worker) { worker.terminate(); refine.worker = null; }
+              if (refine.job) failRefinement(refine.job, 'failed', (event && event.message) || 'worker error');
+            };
+            refine.worker = worker;
+            return worker;
+          } catch (error) {
+            return null;
+          }
+        }
+
+        /* Invalidates every outstanding request. A worker that is mid-solve cannot be interrupted,
+           so it is terminated and lazily recreated (the wasm then comes from the HTTP cache). */
+        function cancelRefinement() {
+          refine.generation++;
+          if (refine.job && refine.worker) {
+            refine.worker.terminate();
+            refine.worker = null;
+          }
+          refine.job = null;
+        }
+
+        /* Marks the analysis as "refining" when a large SCC is still on the heuristic. */
+        function prepareRefinement(analysis) {
+          if (loopMethod !== 'fasWeighted' && loopMethod !== 'fasUnweighted') return false;
+          var comps = C.getRefinableComponents(analysis);
+          if (comps.length === 0) return false;
+          analysis.refinement = {
+            status: 'pending', total: comps.length, improved: 0, timeLimited: 0, failed: 0,
+            lowerBound: 0, heuristicCost: 0, progress: null, error: ''
+          };
+          return true;
+        }
+
+        /* Deferred so the immediate render finishes before any worker is created. */
+        function scheduleRefinement(analysis) {
+          var generation = refine.generation;
+          setTimeout(function () {
+            if (generation !== refine.generation || analysis !== currentGraphAnalysis) return;
+            startRefinement(analysis);
+          }, 0);
+        }
+
+        function startRefinement(analysis) {
+          if (Date.now() < refine.offlineUntil) { finishRefinementState(analysis, 'offline', ''); return; }
+          var worker = ensureRefineWorker();
+          if (!worker) {
+            refine.offlineUntil = Date.now() + MILP_OFFLINE_RETRY_MS;
+            finishRefinementState(analysis, 'offline', 'Web Workers unavailable');
+            return;
+          }
+          refine.job = {
+            id: refine.generation,
+            analysis: analysis,
+            weighted: analysis.fasInfo.weighted,
+            queue: C.getRefinableComponents(analysis),
+            total: 0,
+            current: null,
+            lastPaint: 0
+          };
+          refine.job.total = refine.job.queue.length;
+          dispatchNextComponent();
+        }
+
+        function dispatchNextComponent() {
+          var job = refine.job;
+          if (!job) return;
+          var comp = job.queue.shift();
+          if (!comp) {
+            refine.job = null;
+            job.analysis.refinement.progress = null;
+            finishRefinementState(job.analysis, 'done', '');
+            return;
+          }
+          job.current = comp;
+          var agg = C.aggregateMFASArcs(comp.nodes, comp.edges, job.weighted);
+          job.analysis.refinement.progress = {
+            component: job.total - job.queue.length, of: job.total, nodes: comp.nodes.length,
+            heuristicCost: comp.cost, lowerBound: 0, cycles: 0, round: 0, phase: 'start'
+          };
+          job.lastPaint = 0;
+          if (job.analysis === currentGraphAnalysis) renderCycleLog(job.analysis);
+          refine.worker.postMessage({
+            type: 'solve',
+            requestId: job.id,
+            n: agg.n,
+            arcs: agg.arcs,
+            timeLimit: MILP_TIME_LIMIT
+          });
+        }
+
+        function finishRefinementState(analysis, status, message) {
+          if (!analysis.refinement) return;
+          analysis.refinement.status = status;
+          analysis.refinement.error = message || '';
+          if (analysis === currentGraphAnalysis) renderCycleLog(analysis);
+        }
+
+        function failRefinement(job, status, message) {
+          if (refine.job === job) refine.job = null;
+          if (status === 'offline') refine.offlineUntil = Date.now() + MILP_OFFLINE_RETRY_MS;
+          finishRefinementState(job.analysis, status, message);
+        }
+
+        function onRefineMessage(event) {
+          var msg = event.data || {};
+          var job = refine.job;
+          /* stale reply: the data, method or import changed since this request was posted */
+          if (!job || msg.requestId !== job.id || job.id !== refine.generation || job.analysis !== currentGraphAnalysis) return;
+          var analysis = job.analysis;
+
+          if (msg.type === 'unavailable') { failRefinement(job, 'offline', msg.message); return; }
+          if (msg.type === 'error') { failRefinement(job, 'failed', msg.message); return; }
+
+          if (msg.type === 'progress') {
+            var progress = analysis.refinement.progress;
+            if (!progress) return;
+            progress.phase = msg.phase; progress.round = msg.round; progress.cycles = msg.cycles; progress.lowerBound = msg.lowerBound;
+            var nowMs = Date.now();
+            if (nowMs - job.lastPaint > 150) { job.lastPaint = nowMs; renderCycleLog(analysis); }   // throttled repaint
+            return;
+          }
+          if (msg.type !== 'result') return;
+
+          var comp = job.current;
+          var refinement = analysis.refinement;
+          refinement.lowerBound += msg.lowerBound || 0;
+          refinement.heuristicCost += comp.cost;
+          if (msg.status === 'Optimal' && msg.order && msg.order.length === comp.nodes.length) {
+            var names = msg.order.map(function (index) { return comp.nodes[index]; });
+            var result = C.applyExactComponentOrder(analysis, games, comp.nodes, names, job.weighted, 'exact-milp (HiGHS)', true);
+            if (!result.applied) {
+              refinement.failed++;
+            } else if (result.changed) {
+              refinement.improved++;
+              recomputeStats();
+              /* Intentionally keep previousRanks from the pre-recalculation snapshot: the final table must
+                 show the change caused by this recalculation, not the heuristic -> MILP interim movement. */
+              applyRenderedModel(analysis, { reseed: true });
+            }
+          } else if (msg.status === 'Optimal' || msg.status === 'Error') {
+            refinement.failed++;
+          } else {
+            refinement.timeLimited++;                         // no proven optimum: the heuristic ordering stays
+          }
+          dispatchNextComponent();
         }
 
         /* Re-runs only the rating model (loop breaking is unaffected by model changes). */
@@ -1781,8 +2401,12 @@ Alabama, Georgia, 7" rows="4"></textarea>
 
         function renderCycleLog(analysis) {
           var badge = $('cycle-badge');
+          var refinement = analysis.refinement || null;
           if (badge) {
-            if (analysis.isDag && analysis.brokenCount > 0) {
+            if (refinement && refinement.status === 'pending') {
+              badge.className = 'px-2 py-0.5 text-[10px] font-bold rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30';
+              badge.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1" aria-hidden="true"></i> Refining (MILP)...';
+            } else if (analysis.isDag && analysis.brokenCount > 0) {
               badge.className = 'px-2 py-0.5 text-[10px] font-bold rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/30';
               badge.innerHTML = '<i class="fa-solid fa-scissors mr-1" aria-hidden="true"></i> Cycles Resolved (' + analysis.brokenCount + ')';
             } else if (analysis.isDag) {
@@ -1797,7 +2421,35 @@ Alabama, Georgia, 7" rows="4"></textarea>
           var logContainer = $('cycle-log');
           if (!logContainer) return;
           logContainer.textContent = '';
-          var logs = analysis.cycleLogs || [];
+          var logs = (analysis.cycleLogs || []).slice();
+          if (refinement) {
+            var note = null;
+            if (refinement.status === 'pending') {
+              var pr = refinement.progress;
+              var detail = '';
+              if (pr && pr.round > 0) {
+                detail = ' Component ' + pr.component + '/' + pr.of + ' (' + pr.nodes + ' teams): ' + pr.cycles + ' cycle cuts, ' +
+                  'lower bound ' + pr.lowerBound.toFixed(2) + ' vs heuristic ' + pr.heuristicCost.toFixed(2) + '.';
+              }
+              note = { kind: 'info', text: 'Showing the initial heuristic (Eades–Lin–Smyth + sifting) result while HiGHS MILP verifies exact optimality in the background…' + detail };
+            } else if (refinement.status === 'offline') {
+              note = { kind: 'info', text: 'HiGHS could not be loaded (offline?) — keeping the heuristic-els solution (offline heuristic mode).' };
+            } else if (refinement.status === 'failed') {
+              note = { kind: 'info', text: 'Background MILP solve failed — keeping the heuristic-els solution.' };
+            } else if (refinement.status === 'done') {
+              var parts = [];
+              if (refinement.improved > 0) parts.push(refinement.improved + ' component(s) improved and proven optimal');
+              var unchanged = refinement.total - refinement.improved - refinement.timeLimited - refinement.failed;
+              if (unchanged > 0) parts.push(unchanged + ' proven optimal (heuristic was already optimal)');
+              if (refinement.timeLimited > 0) {
+                parts.push(refinement.timeLimited + ' hit the ' + MILP_TIME_LIMIT.toFixed(0) + ' s limit with no proven optimum — no improvement found, heuristic-els result kept' +
+                  (refinement.lowerBound > 0 ? ' (best proven lower bound ' + refinement.lowerBound.toFixed(2) + ')' : ''));
+              }
+              if (refinement.failed > 0) parts.push(refinement.failed + ' could not be solved — heuristic-els result kept');
+              note = { kind: 'info', text: 'HiGHS MILP finished: ' + parts.join('; ') + '.' };
+            }
+            if (note) logs.unshift(note);
+          }
           if (logs.length === 0) {
             var empty = document.createElement('span');
             empty.className = 'text-slate-500 italic';
@@ -1865,6 +2517,8 @@ Alabama, Georgia, 7" rows="4"></textarea>
           var sorted = C.sortedTeams(stats, teams);
           var currentRanks = {};
           sorted.forEach(function (t, i) { currentRanks[t] = i + 1; });
+          /* Track the freshly painted order for the next snapshot; previousRanks is deliberately left alone
+             so a MILP-refined repaint still reports the change since the pre-recalculation ranking. */
           lastCalculatedRanks = currentRanks;
           tbody.textContent = '';
           var fragment = document.createDocumentFragment();
