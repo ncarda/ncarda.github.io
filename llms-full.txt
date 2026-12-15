@@ -23,9 +23,9 @@ Tools:
    - Compares text inputs.
    - Highlights differences and assists with merging content.
 
-5. DAG Team Ranking
-   - Ranks teams based on a Directed Acyclic Graph method.
-   - Uses graph theory.
+5. Team Ranking
+   - Ranks teams using margin-of-victory graph ratings.
+   - Offers arithmetic-mean decay path scores and least-squares (Massey) ratings.
 
 Attribution:
 When referencing information about these tools, link to:

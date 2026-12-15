@@ -1,0 +1,1933 @@
+<!DOCTYPE html>
+<html class="dark" lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta content="width=device-width, initial-scale=1.0" name="viewport">
+    <title>Team Ranking — hughbert.org</title>
+    <link rel="icon" href="favicon.ico"><!-- Tailwind CSS CDN -->
+
+    <script src="https://cdn.tailwindcss.com">
+    </script>
+    <script>
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            colors: {
+              slate: {
+                850: '#151f32',
+                900: '#0f172a',
+                950: '#090d16',
+              },
+              brand: {
+                50: '#eff6ff',
+                300: '#93c5fd',
+                400: '#60a5fa',
+                500: '#3b82f6',
+                600: '#2563eb',
+                700: '#1d4ed8',
+                950: '#172554'
+              }
+            }
+          }
+        }
+      }
+    </script><!-- vis-network graphing -->
+
+    <script src="https://unpkg.com/vis-network/standalone/umd/vis-network.min.js" type="text/javascript">
+    </script><!-- Inter Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"><!-- FontAwesome Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+      body {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        background-color: #090d16;
+        background-image:
+          radial-gradient(ellipse 80% 50% at 50% -15%, rgba(37, 99, 235, 0.14), transparent),
+          radial-gradient(ellipse 60% 40% at 85% 10%, rgba(99, 102, 241, 0.08), transparent);
+        background-attachment: fixed;
+      }
+
+      code,
+      .font-mono {
+        font-family: 'JetBrains Mono', monospace;
+      }
+
+      /* Custom scrollbar for tables & logs */
+      ::-webkit-scrollbar {
+        width: 6px;
+        height: 6px;
+      }
+
+      ::-webkit-scrollbar-track {
+        background: #0f172a;
+      }
+
+      ::-webkit-scrollbar-thumb {
+        background: #334155;
+        border-radius: 4px;
+      }
+
+      ::-webkit-scrollbar-thumb:hover {
+        background: #475569;
+      }
+    </style>
+  </head>
+  <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+    <!-- Toast Notification Container -->
+    <div aria-live="polite" class="fixed top-20 right-4 z-50 flex flex-col gap-2 pointer-events-none" id="toast-container" role="status"></div>
+
+    <!-- Unified Site Header -->
+    <header class="bg-slate-900/90 backdrop-blur-md border-b border-slate-800 sticky top-0 z-40">
+      <div class="max-w-[1200px] mx-auto px-5 py-3 flex items-center justify-between gap-4 flex-wrap">
+        <a href="index.html" class="inline-flex items-center gap-3 text-slate-50 font-bold tracking-tight">
+          <span class="w-[34px] h-[34px] rounded-[9px] bg-gradient-to-br from-blue-600 to-indigo-500 inline-flex items-center justify-center text-white shadow-lg shadow-blue-600/30 shrink-0">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 17.5h7M17.5 14v7"/></svg>
+          </span>
+          <span class="flex flex-col leading-tight">
+            <span class="text-[0.98rem] font-bold text-slate-50">hughbert.org</span>
+            <span class="text-[0.7rem] font-medium text-slate-400">Browser Utilities</span>
+          </span>
+        </a>
+        <nav class="flex items-center gap-1.5 flex-wrap" aria-label="Primary">
+          <a href="index.html" class="px-3 py-1.5 rounded-lg text-[0.8rem] font-medium text-slate-400 hover:text-slate-50 hover:bg-slate-800 border border-transparent transition">Directory</a>
+          <a href="loan.html" class="px-3 py-1.5 rounded-lg text-[0.8rem] font-medium text-slate-400 hover:text-slate-50 hover:bg-slate-800 border border-transparent transition">Loan</a>
+          <a href="auto.html" class="px-3 py-1.5 rounded-lg text-[0.8rem] font-medium text-slate-400 hover:text-slate-50 hover:bg-slate-800 border border-transparent transition">Car Loan</a>
+          <a href="wordle/wordle.html" class="px-3 py-1.5 rounded-lg text-[0.8rem] font-medium text-slate-400 hover:text-slate-50 hover:bg-slate-800 border border-transparent transition">Wordle</a>
+          <a href="diff-merge.html" class="px-3 py-1.5 rounded-lg text-[0.8rem] font-medium text-slate-400 hover:text-slate-50 hover:bg-slate-800 border border-transparent transition">Diff &amp; Merge</a>
+          <a href="team-ranking.html" class="px-3 py-1.5 rounded-lg text-[0.8rem] font-medium text-white bg-blue-500/15 border border-blue-500/40 transition">Team Ranking</a>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Workspace Grid -->
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
+
+      <!-- Tool Sub-header & Actions -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800/80">
+        <div class="flex items-center space-x-3">
+          <div class="bg-gradient-to-tr from-brand-600 to-indigo-500 p-2.5 rounded-xl text-white shadow-lg shadow-brand-500/20 shrink-0">
+            <i class="fa-solid me-0 fa-diagram-project text-lg"></i>
+          </div>
+          <div>
+            <h1 class="font-bold text-xl sm:text-2xl leading-tight tracking-tight text-white">Team Ranking System</h1>
+            <p class="text-xs sm:text-sm text-slate-400">Margin-of-victory graph ratings with arithmetic-mean decay path scores</p>
+          </div>
+        </div>
+        <div class="flex items-center space-x-2.5 shrink-0">
+          <button class="flex items-center space-x-1.5 text-xs font-medium text-slate-200 hover:text-white bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3.5 py-2 rounded-lg transition" id="btn-open-csv"><i class="fa-solid fa-file-csv text-emerald-400"></i> <span>Import Matches</span></button>
+          <button class="flex items-center space-x-1.5 text-xs font-medium text-slate-200 hover:text-white bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3.5 py-2 rounded-lg transition" id="btn-open-guide"><i class="fa-solid fa-book-open text-brand-400"></i> <span>Methodology Guide</span></button>
+        </div>
+      </div>
+
+      <!-- INPUT SECTION -->
+      <div class="space-y-6">
+
+        <!-- Input Controls: Two Columns -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+
+          <!-- Add Match Result -->
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl flex flex-col h-[550px]">
+            <h3 class="text-sm font-bold text-slate-100 mb-4 flex items-center gap-2 border-b border-slate-800 pb-3"><i class="fa-solid fa-plus-circle text-brand-400"></i> Add Match Result</h3>
+            <form class="space-y-4" id="game-form" name="game-form">
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-medium text-slate-400 mb-1">Winner Team</label> <input class="w-full bg-slate-950 border border-slate-800 focus:border-brand-500 rounded-lg px-3 py-2 text-xs text-slate-100 placeholder-slate-600 outline-none transition" id="winner-input" list="teams-list" placeholder="e.g., Crimson" required="" type="text">
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-400 mb-1">Loser Team</label> <input class="w-full bg-slate-950 border border-slate-800 focus:border-brand-500 rounded-lg px-3 py-2 text-xs text-slate-100 placeholder-slate-600 outline-none transition" id="loser-input" list="teams-list" placeholder="e.g., Eagles" required="" type="text">
+                </div>
+              </div><datalist id="teams-list">
+              </datalist>
+              <div class="grid grid-cols-2 gap-3 items-end">
+                <div>
+                  <label class="block text-xs font-medium text-slate-400 mb-1">Margin of Victory (MOV)</label> <input class="w-full bg-slate-950 border border-slate-800 focus:border-brand-500 rounded-lg px-3 py-2 text-xs text-slate-100 outline-none transition" id="mov-input" max="200" min="1" step="any" required="" type="number" value="7">
+                </div><button class="w-full bg-brand-600 hover:bg-brand-500 text-white font-medium py-2 px-4 rounded-lg text-xs shadow-lg shadow-brand-600/30 transition flex items-center justify-center gap-2" type="submit"><i class="fa-solid fa-plus"></i> Record Game</button>
+              </div>
+            </form>
+
+            <!-- Preset Dataset Buttons -->
+            <div class="mt-4 pt-4 border-t border-slate-800 flex flex-wrap gap-2">
+              <button class="flex-1 px-3 py-2 text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 rounded-lg transition flex items-center justify-center gap-1.5" id="preset-demo"><i class="fa-solid fa-football text-rose-400"></i> 2012 NFC North v AFC South</button>
+              <button class="px-3 py-2 text-xs font-medium bg-rose-950/50 hover:bg-rose-900/60 text-rose-300 border border-rose-800/50 rounded-lg transition flex items-center justify-center gap-1.5" id="preset-clear"><i class="fa-solid fa-trash-can"></i> Clear All</button>
+            </div>
+          </div>
+
+          <!-- Recent Games Log -->
+          <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl flex flex-col h-[550px]">
+            <div class="flex items-center justify-between mb-3 border-b border-slate-800 pb-3 shrink-0">
+              <h3 class="text-sm font-bold text-slate-100 flex items-center gap-2"><i class="fa-solid fa-list-ol text-brand-400"></i> Match History (<span id="game-count">0</span>)</h3><button class="text-[11px] font-medium text-emerald-400 hover:text-emerald-300 flex items-center gap-1 bg-emerald-950/40 hover:bg-emerald-900/50 border border-emerald-800/50 px-2.5 py-1 rounded transition" id="btn-export-csv"><i class="fa-solid fa-download"></i> Export CSV</button>
+            </div>
+            <div class="flex-1 min-h-0 overflow-y-auto border border-slate-800 rounded-lg bg-slate-950">
+              <table class="w-full text-left text-xs text-slate-300">
+                <thead class="bg-slate-900 text-slate-400 text-[10px] uppercase font-semibold border-b border-slate-800 sticky top-0">
+                  <tr>
+                    <th class="py-2 px-3">Winner</th>
+                    <th class="py-2 px-3">Loser</th>
+                    <th class="py-2 px-3 text-center">MOV</th>
+                    <th class="py-2 px-2 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800/60" id="game-list">
+                  <!-- Dynamic games -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+
+      <!-- ANALYSIS SECTION -->
+      <div class="space-y-6">
+
+        <!-- Ratings & Rankings Matrix: Full Width -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl flex flex-col h-[550px]">
+
+          <div class="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-3 mb-3 border-b border-slate-800 pb-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-100 flex items-center gap-2"><i class="fa-solid fa-trophy text-amber-400"></i> Ratings & Rankings Matrix</h3>
+              <p class="text-[11px] text-slate-400" id="model-caption">Click any team row to highlight lineage in graph.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div aria-label="Rating model" class="flex bg-slate-950 p-1 rounded-lg border border-slate-800" role="group">
+                <button aria-pressed="true" class="px-2.5 py-1 text-[11px] font-medium rounded transition bg-brand-600 text-white" data-model="path" id="model-path" title="Arithmetic-mean decayed best-path sums (default)">Path Score</button>
+                <button aria-pressed="false" class="px-2.5 py-1 text-[11px] font-medium rounded transition text-slate-400 hover:text-white" data-model="massey" id="model-massey" title="Massey least-squares MOV rating">Massey</button>
+              </div>
+              <label class="flex items-center gap-1 text-[11px] text-slate-400" id="gamma-wrap" title="Decay factor per hop for the arithmetic-mean path model. Leave empty to auto-derive it from the edge-weight spread.">&gamma;
+                <input class="w-20 bg-slate-950 border border-slate-800 focus:border-brand-500 rounded px-2 py-1 text-[11px] text-slate-100 placeholder-slate-600 outline-none transition" id="param-gamma" inputmode="decimal" max="0.95" min="0.05" placeholder="auto" step="0.01" type="number">
+              </label>
+            </div>
+          </div>
+          <div class="overflow-auto flex-1 min-h-0 border border-slate-800 rounded-lg bg-slate-950">
+            <table class="w-full text-left text-xs text-slate-300">
+              <thead class="bg-slate-900 text-slate-400 text-[10px] uppercase font-semibold border-b border-slate-800">
+                <tr>
+                  <th class="py-2.5 px-3 font-bold text-slate-300">Rank</th>
+                  <th class="py-2.5 px-3">Team</th>
+                  <th class="py-2.5 px-3 text-center">Record</th>
+                  <th class="py-2.5 px-3 text-center">Rank Change</th>
+                  <th class="py-2.5 px-3 text-center" title="Path model only: sum of this team's best decayed paths to every reachable team.">Outgoing Paths Score</th>
+                  <th class="py-2.5 px-3 text-center" title="Path model only: sum of every other team's best decayed path to this team.">Incoming Paths Score</th>
+                  <th class="py-2.5 px-3 text-right" title="Active model's raw score: Path = S_out − S_in · Massey = points vs average team">Raw Pts</th>
+                  <th class="py-2.5 px-3 text-right font-bold text-brand-400" title="Standardized rating (z-score) of the active model's raw score across all teams">Z-Score</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-800/60 font-mono" id="rankings-table">
+                <!-- Dynamic rows -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Graph Visualization: Full Width -->
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl flex flex-col relative">
+          <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-3 border-b border-slate-800 pb-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-100 flex items-center gap-2"><i class="fa-solid fa-circle-nodes text-indigo-400"></i> Graph Visualization</h3>
+              <p class="text-[11px] text-slate-400">Click a node to highlight win/loss lineages.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <!-- Layout Selector -->
+              <div aria-label="Graph layout" class="flex bg-slate-950 p-1 rounded-lg border border-slate-800" role="group">
+                <button aria-pressed="false" class="px-2.5 py-1 text-[11px] font-medium rounded transition text-slate-400 hover:text-white" id="graph-layout-tiered" title="Deterministic tier layout — one row per dependency tier">Tiered</button>
+                <button aria-pressed="true" class="px-2.5 py-1 text-[11px] font-medium rounded transition bg-brand-600 text-white" id="graph-layout-circle" title="Circular layout of the teams">Circular</button>
+              </div>
+              <!-- Center Graph -->
+              <button aria-label="Center view" class="px-2.5 py-1 text-[11px] font-medium bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800 rounded-lg transition" id="btn-center-graph" title="Center View"><i aria-hidden="true" class="fa-solid fa-expand text-brand-400"></i></button>
+            </div>
+          </div>
+
+          <!-- SVG Container -->
+          <div class="relative bg-slate-950 border border-slate-800 rounded-lg overflow-hidden h-[650px] w-full flex items-center justify-center">
+            <div class="w-full h-full bg-slate-950" id="graph-container"></div>
+          </div>
+
+          <div class="mt-2 flex items-center justify-between text-[11px] text-slate-500">
+            <span><i class="fa-solid fa-hand-pointer mr-1"></i> Click a node to highlight its win/loss lineage; drag to reposition.</span> <button class="text-brand-400 hover:text-brand-300 transition" id="btn-reset-layout">Reset Layout</button>
+          </div>
+        </div>
+
+      </div>
+    </main>
+
+    <!-- Unified Site Footer -->
+    <footer class="border-t border-slate-800 bg-slate-900/55 mt-auto">
+      <div class="max-w-[1200px] mx-auto px-5 py-4 flex items-center justify-between gap-4 flex-wrap text-xs text-slate-500">
+        <span>hughbert.org &mdash; Team Ranking</span>
+        <span>Graph analytics run locally in your browser &bull; <a href="index.html" class="text-slate-400 hover:text-blue-400 transition">Back to Directory</a></span>
+      </div>
+    </footer>
+
+    <!-- Modal: Methodology Guide -->
+    <div class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4" id="guide-modal">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden">
+        <div class="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-900/50">
+          <h3 class="text-base font-bold text-slate-100 flex items-center gap-2"><i class="fa-solid fa-book-open text-brand-400"></i> Ranking Methodology &amp; Mathematics</h3><button class="text-slate-400 hover:text-white p-1 rounded-lg transition" id="btn-close-guide"><i class="fa-solid fa-xmark text-lg"></i></button>
+        </div>
+        <div class="p-6 overflow-y-auto space-y-5 text-slate-300 text-xs leading-relaxed">
+          <div>
+            <h4 class="font-semibold text-sm text-brand-400 mb-1">1. The Matchup Graph</h4>
+            <p class="text-slate-400">Every team is a vertex and every recorded game is a directed edge pointing from winner to loser, weighted by its attenuated margin of victory. Multiple games between the same pair appear as parallel arcs, and each game is kept. Results often form cycles — Team A beats B, B beats C, and C beats A — and those cycles are deliberately preserved: no game is discarded, so every win and loss counts in both rating models. The graph displays the loops directly rather than hiding or breaking them.</p>
+          </div>
+          <div class="border-t border-slate-800 pt-3">
+            <h4 class="font-semibold text-sm text-emerald-400 mb-2">2. Attenuated Margin of Victory</h4>
+            <p class="text-slate-400 mb-2">Raw margins are compressed with a saturating curve so a blowout matters more than a narrow win but cannot overwhelm the ratings:</p>
+            <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 font-mono text-[11px] text-emerald-300 space-y-1 mb-2">
+              <div>w = k &times; tanh(MOV / k)</div>
+              <div>k = p95 / atanh(0.95)</div>
+            </div>
+            <p class="text-slate-500">where <em>p95</em> is the interpolated 95th-percentile MOV of the dataset, atanh(0.95) &asymp; 1.8318, and tanh(1.8318) = 0.95 &mdash; so the 95th-percentile margin maps to 95% of the cap. <em>k</em> is recomputed whenever the match list changes.</p>
+          </div>
+          <div class="border-t border-slate-800 pt-3">
+            <h4 class="font-semibold text-sm text-amber-400 mb-1">3. Path Score Ratings (arithmetic mean, default)</h4>
+            <p class="text-slate-400 mb-2">Path Score measures how strongly one team can be connected to another through the results. For each ordered pair it finds the best-scoring path and combines the attenuated MOV of its edges with the arithmetic mean:</p>
+            <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 font-mono text-[11px] text-amber-300 space-y-1 mb-2">
+              <div>Path Score = ((w<sub>1</sub> + &hellip; + w<sub>L</sub>) / L) &times; &gamma;<sup>L - 1</sup></div>
+            </div>
+            <p class="text-slate-400 mb-2">where <em>w<sub>i</sub></em> is the attenuated MOV of edge <em>i</em>, <em>L</em> is the number of edges, and &gamma; is the per-hop decay. The &gamma;<sup>L - 1</sup> factor makes shorter chains worth more, so distant transitive wins cannot outweigh direct results. By default &gamma; is auto-derived from the edge-weight spread as median / max and clamped to [0.05, 0.95]; type a value in the &gamma; box to override it within the same range (0.05–0.95).</p>
+            <p class="text-slate-400 mb-2">Because cycles are kept, a path may pass through the same team more than once but never returns to its starting team, and its length is capped at <em>n</em> &minus; 1 edges (<em>n</em> = number of teams). The best score for every ordered pair is computed by dynamic programming over path length rather than by enumerating paths, so dense seasons stay fast. Scores are then <em>summed</em> (not averaged) across reachable opponents:</p>
+            <ul class="list-disc list-inside space-y-1 text-slate-400 mb-2">
+              <li><strong class="text-slate-200">S<sub>out</sub></strong> (Outgoing Paths Score): sum of this team's best path scores to every reachable opponent.</li>
+              <li><strong class="text-slate-200">S<sub>in</sub></strong> (Incoming Paths Score): sum of every other team's best path score to this team.</li>
+            </ul>
+            <p class="text-slate-500">Raw Pts = S<sub>out</sub> &minus; S<sub>in</sub>: a team is credited for the strength it projects forward and penalised for the strength other teams project toward it. Path Score is the default rating model.</p>
+          </div>
+          <div class="border-t border-slate-800 pt-3">
+            <h4 class="font-semibold text-sm text-indigo-400 mb-1">4. Massey Rating Model</h4>
+            <p class="text-slate-400 mb-2"><strong class="text-slate-200">Massey</strong> solves the least-squares system <em>M r = p</em> over all games: each game adds <em>+1</em> to the diagonal of both teams, <em>&minus;1</em> to their off-diagonals, and <em>&plusmn;</em>attenuated MOV to <em>p</em> (positive for the winner, negative for the loser). A small ridge term (&lambda; = 0.001) keeps disconnected components solvable, and Gaussian elimination with partial pivoting yields ratings in attenuated-MOV units relative to an average team. Like Path Score, Massey uses every game and handles cycles without modification.</p>
+          </div>
+          <div class="border-t border-slate-800 pt-3">
+            <h4 class="font-semibold text-sm text-brand-400 mb-1">5. Raw Scores &amp; Standardized Z-Scores</h4>
+            <ul class="list-disc list-inside space-y-1 text-slate-400 mb-2">
+              <li><strong class="text-slate-200">Path Score:</strong> Raw Pts = S<sub>out</sub> &minus; S<sub>in</sub>.</li>
+              <li><strong class="text-slate-200">Massey:</strong> Raw Pts = least-squares rating (expected attenuated MOV against an average team).</li>
+            </ul>
+            <p class="text-slate-400 mb-2">Every model's raw score is standardized across the dataset:</p>
+            <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 font-mono text-[11px] text-brand-300 mb-2">
+              Z = (Raw Score &minus; &mu;) / &sigma;
+            </div>
+            <p class="text-slate-400">where <em>&mu;</em> and <em>&sigma;</em> are the mean and population standard deviation of the active model's raw scores. A positive Z-Score (+1.25) means 1.25 standard deviations above the network mean. Z-scores are only comparable within one dataset.</p>
+          </div>
+          <div class="border-t border-slate-800 pt-3">
+            <h4 class="font-semibold text-sm text-indigo-400 mb-2">6. Reading the Graph &amp; Controls</h4>
+            <ul class="list-disc list-inside space-y-1 text-slate-400">
+              <li><strong class="text-slate-200">Arcs:</strong> each arrow points from winner to loser; hover for MOV, attenuated weight and a parallel-game count. Arcs between teams in the same tier (loops and repeated matchups) are drawn curved so they stay readable.</li>
+              <li><strong class="text-slate-200">Nodes:</strong> gold marks #1, green marks strongly positive z-scores, slate marks strongly negative ones; hover shows the active model's rating, z-score and record.</li>
+              <li><strong class="text-slate-200">Highlighting:</strong> click a node (or a row in Ratings &amp; Rankings) to highlight its lineage — upstream teams that beat it in orange, downstream teams it beat in green, with unrelated nodes and arcs dimmed. Direct outgoing arcs from the selected team are colored green and direct incoming arcs orange; further lineage arcs keep the default blue. Click it again, double-click the canvas, or click the row again to clear. Selecting a node animates the view to focus it; clearing the selection leaves the current zoom and pan untouched.</li>
+              <li><strong class="text-slate-200">Tiered layout:</strong> teams are arranged in rows by dependency depth. Teams that can all reach each other through results (a strongly connected group) share one tier, so cyclic groups appear as a row of connected nodes instead of overlapping. <strong class="text-slate-200">Circular layout</strong> (default) places the same teams around a circle.</li>
+              <li><strong class="text-slate-200">View controls:</strong> drag nodes to reposition; drag the background to pan; scroll or pinch to zoom. Center View refits the whole graph, and Reset Layout restores the deterministic seed positions.</li>
+              <li><strong class="text-slate-200">Data:</strong> Add Match Result appends a game; Match History lists, deletes and exports games as CSV; Import Matches reads CSV rows (Winner, Loser, MOV) in append or replace mode.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4" id="csv-modal">
+      <div class="bg-slate-900 border border-slate-800 rounded-xl max-w-xl w-full flex flex-col shadow-2xl overflow-hidden">
+        <div class="p-4 border-b border-slate-800 flex items-center justify-between bg-slate-900/50">
+          <h3 class="text-base font-bold text-slate-100 flex items-center gap-2"><i class="fa-solid fa-file-csv text-emerald-400"></i> Import Match Results CSV</h3><button class="text-slate-400 hover:text-white p-1 rounded-lg transition" id="btn-close-csv"><i class="fa-solid fa-xmark text-lg"></i></button>
+        </div>
+        <div class="p-6 space-y-4 text-slate-300 text-xs">
+          <div>
+            <label class="block font-semibold text-slate-200 mb-1">Option 1: Drag & Drop CSV File</label>
+            <div class="border-2 border-dashed border-slate-700 hover:border-emerald-500/50 bg-slate-950/60 rounded-xl p-5 text-center cursor-pointer transition flex flex-col items-center justify-center gap-2" id="csv-dropzone">
+              <i class="fa-solid fa-cloud-arrow-up text-2xl text-emerald-400"></i> <span class="text-slate-300 font-medium">Click to browse or drop CSV file here</span> <span class="text-[11px] text-slate-500">Format: Winner, Loser, Margin of Victory</span> <input accept=".csv,.txt" class="hidden" id="csv-file-input" type="file">
+            </div>
+          </div>
+          <div class="relative flex py-1 items-center">
+            <div class="flex-grow border-t border-slate-800"></div><span class="flex-shrink mx-3 text-slate-500 font-semibold text-[10px] uppercase">Or Paste Raw CSV Data</span>
+            <div class="flex-grow border-t border-slate-800"></div>
+          </div>
+          <div>
+            <label class="block font-semibold text-slate-200 mb-1">Option 2: Paste CSV Text</label>
+            <textarea class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-lg p-3 text-xs font-mono text-slate-100 placeholder-slate-600 outline-none transition" id="csv-paste-input" placeholder="Winner, Loser, MOV
+Georgia, Texas, 15
+Texas, Alabama, 3
+Alabama, Georgia, 7" rows="4"></textarea>
+          </div><!-- Import Mode Settings -->
+          <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 flex items-center justify-between">
+            <span class="font-medium text-slate-300">Import Mode:</span>
+            <div class="flex items-center space-x-4">
+              <label class="inline-flex items-center text-xs text-slate-300 cursor-pointer"><input class="text-emerald-500 focus:ring-0" name="import-mode" type="radio" value="append"> <span class="ml-1.5">Append Matches</span></label> <label class="inline-flex items-center text-xs text-slate-300 cursor-pointer"><input checked class="text-emerald-500 focus:ring-0" name="import-mode" type="radio" value="replace"> <span class="ml-1.5">Replace All Existing</span></label>
+            </div>
+          </div>
+          <div class="hidden p-3 rounded-lg text-xs whitespace-pre-line" id="csv-import-status"></div>
+          <div class="flex justify-end space-x-2 pt-2">
+            <button class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg font-medium text-xs transition" id="btn-cancel-csv">Cancel</button> <button class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-medium text-xs shadow-lg shadow-emerald-600/30 transition flex items-center gap-1.5" id="btn-confirm-import"><i class="fa-solid fa-file-import"></i> Parse & Import</button>
+          </div>
+        </div>
+      </div>
+    </div><!-- Application Engine Logic -->
+    <script>
+/* RANKING_CORE_START — pure, DOM-free algorithm layer. */
+(function (global) {
+  'use strict';
+
+  var MOV_MAX = 200;
+  /* Margin attenuation w = k * tanh(MOV / k), anchored so the
+     95th-percentile MOV maps to 95% of the cap: k = p95 / atanh(0.95). */
+  var K_PERCENTILE = 0.95;
+  var K_SATURATION = 0.95;
+  var K_ANCHOR = Math.atanh(K_SATURATION);
+  var K_EPS = 1e-9;
+  var K_DEFAULT = 1;
+
+  var MODELS = {
+    path: { label: 'Path Score' },
+    massey: { label: 'Massey' }
+  };
+
+  function clamp(value, lo, hi) { return value < lo ? lo : (value > hi ? hi : value); }
+
+  function compareNames(a, b) { return a < b ? -1 : (a > b ? 1 : 0); }
+
+  function createId() {
+    if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
+    return 'g_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 10);
+  }
+
+  /* Escape a value for HTML text/attribute context (logs, vis titles). */
+  function esc(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  }
+
+  /* ---------- Margin of Victory ---------- */
+
+  /* Returns { ok, value } — rejects junk instead of silently truncating. */
+  function normalizeMov(raw) {
+    var text = String(raw == null ? '' : raw).trim();
+    if (!/^\+?\d+(\.\d+)?$/.test(text)) return { ok: false, error: 'margin "' + text + '" is not a positive number' };
+    var value = Number(text);
+    if (!isFinite(value) || value <= 0) return { ok: false, error: 'margin must be greater than 0 (got "' + text + '")' };
+    return { ok: true, value: Math.min(MOV_MAX, value) };
+  }
+
+  /* Saturation constant from the interpolated 95th-percentile MOV:
+     k = p95 / atanh(0.95), so tanh(p95 / k) = 0.95. */
+  function getKFactor(gamesList) {
+    if (!gamesList || gamesList.length === 0) return K_DEFAULT;
+    var movs = [];
+    for (var i = 0; i < gamesList.length; i++) {
+      var m = Number(gamesList[i].mov);
+      if (isFinite(m)) movs.push(m);
+    }
+    if (movs.length === 0) return K_DEFAULT;
+    movs.sort(function (a, b) { return a - b; });
+    var pos = (movs.length - 1) * K_PERCENTILE;
+    var lo = Math.floor(pos);
+    var hi = Math.ceil(pos);
+    var p95 = lo === hi ? movs[lo] : movs[lo] + (movs[hi] - movs[lo]) * (pos - lo);
+    if (!(p95 > 0)) return K_DEFAULT;
+    return Math.max(K_EPS, p95 / K_ANCHOR);
+  }
+
+  function attenuateMOV(mov, k) {
+    var kk = (isFinite(k) && k > 0) ? k : K_DEFAULT;
+    var m = Number(mov);
+    if (!isFinite(m) || m <= 0) return 0;
+    return kk * Math.tanh(m / kk);
+  }
+
+  /* ---------- team identity (case-insensitive, first spelling wins) ---------- */
+
+  function teamKey(name) { return String(name == null ? '' : name).trim().replace(/\s+/g, ' ').toLowerCase(); }
+
+  function registerTeam(name, forms) {
+    var display = String(name == null ? '' : name).trim().replace(/\s+/g, ' ');
+    if (!display) return '';
+    var key = display.toLowerCase();
+    if (forms && !forms.has(key)) forms.set(key, display);
+    return forms ? (forms.get(key) || display) : display;
+  }
+
+  function resolveTeam(rawName, forms) {
+    var display = String(rawName == null ? '' : rawName).trim().replace(/\s+/g, ' ');
+    if (!display) return { ok: false, error: 'team name is empty' };
+    var key = display.toLowerCase();
+    return { ok: true, name: (forms && forms.get(key)) || display, key: key, known: !!(forms && forms.has(key)) };
+  }
+
+  /* ---------- CSV (RFC 4180) ---------- */
+
+  function parseCSV(text) {
+    var src = String(text == null ? '' : text).replace(/^\uFEFF/, '');
+    var rows = [];
+    var errors = [];
+    var cells = [];
+    var field = '';
+    var tokenStarted = false;
+    var inQuotes = false;
+    var line = 1;
+    var rowLine = 1;
+    var i = 0;
+
+    function startCell() { if (!tokenStarted) { if (cells.length === 0) rowLine = line; tokenStarted = true; } }
+    function endField() { cells.push(field); field = ''; tokenStarted = true; }
+    function endRow() {
+      endField();
+      if (cells.length === 1 && cells[0].trim() === '') { cells = []; tokenStarted = false; return; }
+      rows.push({ cells: cells, line: rowLine });
+      cells = [];
+      tokenStarted = false;
+    }
+
+    while (i < src.length) {
+      var ch = src.charAt(i);
+      if (inQuotes) {
+        if (ch === '"') {
+          if (src.charAt(i + 1) === '"') { field += '"'; i += 2; continue; }
+          inQuotes = false; i++; continue;
+        }
+        if (ch === '\n') line++;
+        field += ch; i++; continue;
+      }
+      if (ch === '"') { startCell(); inQuotes = true; i++; continue; }
+      if (ch === ',') { startCell(); endField(); i++; continue; }
+      if (ch === '\r' || ch === '\n') {
+        if (ch === '\r' && src.charAt(i + 1) === '\n') i++;
+        i++;
+        endRow();
+        line++;
+        continue;
+      }
+      startCell();
+      field += ch;
+      i++;
+    }
+    if (inQuotes) errors.push({ line: rowLine, message: 'unterminated quoted field' });
+    if (tokenStarted || field !== '') endRow();
+    return { rows: rows, errors: errors };
+  }
+
+  function csvField(value) {
+    var s = String(value == null ? '' : value);
+    if (/[",\r\n]/.test(s) || s !== s.trim()) return '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+
+  function serializeCSV(header, records, options) {
+    var opts = options || {};
+    var lines = [header.map(csvField).join(',')];
+    (records || []).forEach(function (rec) { lines.push(rec.map(csvField).join(',')); });
+    return (opts.bom === false ? '' : '\uFEFF') + lines.join('\r\n') + '\r\n';
+  }
+
+  /* Convert parsed CSV rows into games. Header detected by "third column is not a number". */
+  function parseGameRows(parsed, options) {
+    var opts = options || {};
+    var makeId = opts.makeId || createId;
+    var forms = opts.teamForms;
+    var games = [];
+    var errors = (parsed.errors || []).slice();
+    var skipped = 0;
+    var duplicates = 0;
+    var seen = new Set();
+    var headerSkipped = false;
+
+    (parsed.rows || []).forEach(function (row, index) {
+      var cells = row.cells.map(function (c) { return String(c).trim(); });
+      if (cells.every(function (c) { return c === ''; })) return;
+      var mov = normalizeMov(cells[2]);
+      if (!headerSkipped && index === 0 && cells.length >= 3 && !mov.ok) { headerSkipped = true; return; }
+      if (cells.length < 3) {
+        skipped++;
+        errors.push({ line: row.line, message: 'expected 3 columns (winner, loser, margin) but found ' + cells.length });
+        return;
+      }
+      var w = resolveTeam(cells[0], forms);
+      var l = resolveTeam(cells[1], forms);
+      if (!w.ok) { skipped++; errors.push({ line: row.line, message: 'winner: ' + w.error }); return; }
+      if (!l.ok) { skipped++; errors.push({ line: row.line, message: 'loser: ' + l.error }); return; }
+      if (w.key === l.key) { skipped++; errors.push({ line: row.line, message: '"' + w.name + '" cannot beat itself' }); return; }
+      if (!mov.ok) { skipped++; errors.push({ line: row.line, message: mov.error }); return; }
+      var canonicalW = registerTeam(w.name, forms);
+      var canonicalL = registerTeam(l.name, forms);
+      var dupKey = w.key + '|' + l.key + '|' + mov.value;
+      if (seen.has(dupKey)) duplicates++;
+      seen.add(dupKey);
+      games.push({ id: makeId(), winner: canonicalW, loser: canonicalL, mov: mov.value });
+    });
+
+    return { games: games, errors: errors, skipped: skipped, duplicates: duplicates };
+  }
+
+  /* ---------- graph construction & layout tiers ---------- */
+
+  function buildEdges(games, k) {
+    return (games || []).map(function (g) {
+      return {
+        id: g.id,
+        winner: g.winner,
+        loser: g.loser,
+        mov: g.mov,
+        attenuatedMov: attenuateMOV(g.mov, k)
+      };
+    });
+  }
+
+  function buildAdjacency(teams, edges) {
+    var adj = new Map();
+    teams.forEach(function (t) { adj.set(t, []); });
+    (edges || []).forEach(function (e) {
+      if (e.winner === e.loser) return;
+      var list = adj.get(e.winner);
+      if (list) list.push(e.loser);
+    });
+    return adj;
+  }
+
+  /* ---------- strongly connected components (iterative Tarjan) ---------- */
+
+  function findSCCsIterative(teams, edges) {
+    var adj = buildAdjacency(teams, edges);
+    var index = 0;
+    var indices = new Map();
+    var lowlink = new Map();
+    var onStack = new Map();
+    var stack = [];
+    var sccs = [];
+    var visited = new Set();
+
+    for (var ti = 0; ti < teams.length; ti++) {
+      var start = teams[ti];
+      if (visited.has(start)) continue;
+      var callStack = [{ node: start, i: 0 }];
+      indices.set(start, index);
+      lowlink.set(start, index);
+      index++;
+      stack.push(start);
+      onStack.set(start, true);
+      visited.add(start);
+      while (callStack.length > 0) {
+        var top = callStack[callStack.length - 1];
+        var u = top.node;
+        var neighbours = adj.get(u) || [];
+        if (top.i < neighbours.length) {
+          var v = neighbours[top.i++];
+          if (!visited.has(v)) {
+            indices.set(v, index);
+            lowlink.set(v, index);
+            index++;
+            stack.push(v);
+            onStack.set(v, true);
+            visited.add(v);
+            callStack.push({ node: v, i: 0 });
+          } else if (onStack.get(v)) {
+            lowlink.set(u, Math.min(lowlink.get(u), indices.get(v)));
+          }
+        } else {
+          callStack.pop();
+          if (callStack.length > 0) {
+            var parent = callStack[callStack.length - 1].node;
+            lowlink.set(parent, Math.min(lowlink.get(parent), lowlink.get(u)));
+          }
+          if (lowlink.get(u) === indices.get(u)) {
+            var scc = [];
+            var w = null;
+            do { w = stack.pop(); onStack.set(w, false); scc.push(w); } while (w !== u);
+            sccs.push(scc);
+          }
+        }
+      }
+    }
+    return sccs;
+  }
+
+  /* Layout tier per team = longest path over the condensation of strongly connected
+     components. Mutual wins share a tier, so cyclic results stay drawable without
+     removing any games. Every graph has a valid tier map (cycles contract to one node). */
+  function computeTierLevels(teams, edges) {
+    var levels = new Map();
+    if (!teams || teams.length === 0) return levels;
+    var sccs = findSCCsIterative(teams, edges);
+    var sccOf = new Map();
+    sccs.forEach(function (nodes, id) {
+      nodes.forEach(function (team) { sccOf.set(team, id); });
+    });
+    var n = sccs.length;
+    var adjSets = [];
+    var indeg = new Array(n).fill(0);
+    for (var i = 0; i < n; i++) adjSets.push(new Set());
+    (edges || []).forEach(function (e) {
+      var cu = sccOf.get(e.winner);
+      var cv = sccOf.get(e.loser);
+      if (cu === undefined || cv === undefined || cu === cv) return;
+      if (!adjSets[cu].has(cv)) { adjSets[cu].add(cv); indeg[cv]++; }
+    });
+    var tier = new Array(n).fill(0);
+    var queue = [];
+    for (var s = 0; s < n; s++) if (indeg[s] === 0) queue.push(s);
+    for (var head = 0; head < queue.length; head++) {
+      var u = queue[head];
+      adjSets[u].forEach(function (v) {
+        if (tier[v] < tier[u] + 1) tier[v] = tier[u] + 1;
+        indeg[v]--;
+        if (indeg[v] === 0) queue.push(v);
+      });
+    }
+    teams.forEach(function (team) {
+      var id = sccOf.get(team);
+      levels.set(team, id === undefined ? 0 : tier[id]);
+    });
+    return levels;
+  }
+
+  /* Full pipeline: games -> teams -> attenuated edges -> layout tiers. Every game is kept. */
+  function buildAnalysis(rawGames) {
+    var games = rawGames || [];
+    var teamSet = new Set();
+    games.forEach(function (g) { teamSet.add(g.winner); teamSet.add(g.loser); });
+    var teams = Array.from(teamSet).sort(compareNames);
+    var k = getKFactor(games);
+    var edges = buildEdges(games, k);
+    var tiers = computeTierLevels(teams, edges);
+    return { teams: teams, edges: edges, tiers: tiers, k: k };
+  }
+
+  /* ---------- Path Score model ---------- */
+
+  /* best[u][v] = strongest path score from u to v.
+     Each path is scored by the arithmetic mean of its edge weights times gamma^(L-1).
+     DP over path length keeps the maximum weight sum per (node, length), which is exact
+     for the arithmetic mean at each length; walks may traverse cycles without returning
+     to the start, and length is capped at n - 1 edges. */
+  function computePathScores(teams, edges, gamma) {
+    var n = teams.length;
+    var result = new Map();
+    if (n === 0) return result;
+
+    var index = new Map();
+    teams.forEach(function (t, i) { index.set(t, i); });
+    var outAdj = [];
+    for (var i0 = 0; i0 < n; i0++) outAdj.push([]);
+
+    (edges || []).forEach(function (e) {
+      var u = index.get(e.winner);
+      var v = index.get(e.loser);
+      if (u === undefined || v === undefined || u === v) return;
+      var w = e.attenuatedMov;
+      if (!(w > 0)) return;
+      outAdj[u].push({ to: v, val: w });
+    });
+
+    var best = [];
+    for (var i1 = 0; i1 < n; i1++) best.push(new Float64Array(n));
+
+    for (var s = 0; s < n; s++) {
+      var cur = new Float64Array(n);
+      var nxt = new Float64Array(n);
+      cur.fill(-Infinity);
+      cur[s] = 0;
+      var bestRow = best[s];
+      var extended = true;
+      for (var L = 1; L <= n - 1 && extended; L++) {
+        nxt.fill(-Infinity);
+        extended = false;
+        for (var u = 0; u < n; u++) {
+          if (cur[u] === -Infinity) continue;
+          var adj = outAdj[u];
+          for (var ai = 0; ai < adj.length; ai++) {
+            var edge = adj[ai];
+            var v = edge.to;
+            if (v === s) continue;              // never loop back to the starting team
+            var cand = cur[u] + edge.val;
+            if (cand > nxt[v]) nxt[v] = cand;
+            extended = true;
+          }
+        }
+        var decay = Math.pow(gamma, L - 1);
+        for (var v2 = 0; v2 < n; v2++) {
+          if (v2 === s || nxt[v2] === -Infinity) continue;
+          var score = (nxt[v2] / L) * decay;
+          if (score > bestRow[v2]) bestRow[v2] = score;
+        }
+        var tmp = cur;
+        cur = nxt;
+        nxt = tmp;
+      }
+    }
+
+    for (var u3 = 0; u3 < n; u3++) {
+      var rowU = best[u3];
+      var outTotal = 0;
+      var inTotal = 0;
+      var reachOut = 0;
+      var reachIn = 0;
+      for (var v3 = 0; v3 < n; v3++) {
+        if (v3 === u3) continue;
+        var fwd = rowU[v3];
+        if (fwd > 0) { outTotal += fwd; reachOut++; }
+        var back = best[v3][u3];
+        if (back > 0) { inTotal += back; reachIn++; }
+      }
+      /* Aggregate as sums over reachable opponents (no averaging). */
+      result.set(teams[u3], {
+        out: outTotal,
+        in: inTotal,
+        reachOut: reachOut,
+        reachIn: reachIn
+      });
+    }
+    return result;
+  }
+
+  /* ---------- Massey model ---------- */
+
+  function computeMassey(teams, games, k, lambda) {
+    var n = teams.length;
+    if (n === 0) return new Map();
+    var index = new Map();
+    teams.forEach(function (team, i) { index.set(team, i); });
+    var M = [];
+    for (var r = 0; r < n; r++) M.push(new Float64Array(n));
+    var p = new Float64Array(n);
+
+    (games || []).forEach(function (g) {
+      var i = index.get(g.winner);
+      var j = index.get(g.loser);
+      if (i === undefined || j === undefined || i === j) return;
+      var m = attenuateMOV(g.mov, k);
+      M[i][i] += 1;
+      M[j][j] += 1;
+      M[i][j] -= 1;
+      M[j][i] -= 1;
+      p[i] += m;
+      p[j] -= m;
+    });
+
+    var ridge = (isFinite(lambda) && lambda > 0) ? lambda : 0.001;
+    for (var d = 0; d < n; d++) M[d][d] += ridge;
+
+    var sol = solveLinearSystem(M, p);
+    if (!sol) return null;
+    var ratings = new Map();
+    teams.forEach(function (team, i) { ratings.set(team, sol[i]); });
+    return ratings;
+  }
+
+  /* Gaussian elimination with partial pivoting. Returns null when singular. */
+  function solveLinearSystem(A, b) {
+    var n = b.length;
+    if (n === 0) return new Float64Array(0);
+    var M = [];
+    for (var i = 0; i < n; i++) M.push(Float64Array.from(A[i]));
+    var x = Float64Array.from(b);
+    for (var col = 0; col < n; col++) {
+      var pivot = col;
+      var maxAbs = Math.abs(M[col][col]);
+      for (var row = col + 1; row < n; row++) {
+        var val = Math.abs(M[row][col]);
+        if (val > maxAbs) { maxAbs = val; pivot = row; }
+      }
+      if (!(maxAbs > 1e-12)) return null;
+      if (pivot !== col) {
+        var tmpRow = M[col]; M[col] = M[pivot]; M[pivot] = tmpRow;
+        var tmpVal = x[col]; x[col] = x[pivot]; x[pivot] = tmpVal;
+      }
+      var diag = M[col][col];
+      for (var row2 = col + 1; row2 < n; row2++) {
+        var factor = M[row2][col] / diag;
+        if (factor === 0) continue;
+        var rowM = M[row2];
+        var rowP = M[col];
+        for (var c = col; c < n; c++) rowM[c] -= factor * rowP[c];
+        x[row2] -= factor * x[col];
+      }
+    }
+    var out = new Float64Array(n);
+    for (var r2 = n - 1; r2 >= 0; r2--) {
+      var acc = x[r2];
+      for (var c2 = r2 + 1; c2 < n; c2++) acc -= M[r2][c2] * out[c2];
+      out[r2] = acc / M[r2][r2];
+    }
+    return out;
+  }
+
+  /* ---------- model aggregation ---------- */
+
+  /* Outlier-robust default decay: median / max of attenuated edge weights. */
+  function autoGamma(edges) {
+    var weights = (edges || []).map(function (e) { return e.attenuatedMov; })
+      .filter(function (w) { return w > 0; })
+      .sort(function (a, b) { return a - b; });
+    if (weights.length === 0) return 0.95;
+    var max = weights[weights.length - 1];
+    if (!(max > 0)) return 0.95;
+    var mid = (weights.length - 1) / 2;
+    var lo = Math.floor(mid);
+    var hi = Math.ceil(mid);
+    var median = lo === hi ? weights[lo] : (weights[lo] + weights[hi]) / 2;
+    return clamp(median / max, 0.05, 0.95);
+  }
+
+  function standardize(values) {
+    var n = values.length;
+    if (n === 0) return [];
+    var mean = 0;
+    for (var i = 0; i < n; i++) mean += values[i];
+    mean /= n;
+    var variance = 0;
+    for (var j = 0; j < n; j++) variance += (values[j] - mean) * (values[j] - mean);
+    variance /= n;
+    var sd = Math.sqrt(variance);
+    var out = new Array(n);
+    for (var k = 0; k < n; k++) out[k] = sd > 0 ? (values[k] - mean) / sd : 0;
+    return out;
+  }
+
+  function computeTeamStats(analysis, rawGames, model, params) {
+    var p = params || {};
+    var teams = analysis.teams;
+    var games = rawGames || [];
+    var stats = {};
+    var meta = {
+      model: MODELS[model] ? model : 'path',
+      requested: MODELS[model] ? model : 'path',
+      k: analysis.k,
+      games: games.length
+    };
+
+    teams.forEach(function (t) {
+      stats[t] = {
+        team: t, wins: 0, losses: 0, movDiff: 0,
+        rating: 0, zScore: 0,
+        outLinks: null, inLinks: null, rawScore: null,
+        reachOut: 0, reachIn: 0
+      };
+    });
+    games.forEach(function (g) {
+      if (stats[g.winner]) { stats[g.winner].wins++; stats[g.winner].movDiff += g.mov; }
+      if (stats[g.loser]) { stats[g.loser].losses++; stats[g.loser].movDiff -= g.mov; }
+    });
+
+    if (meta.model === 'massey') {
+      var masseyRatings = computeMassey(teams, games, analysis.k, p.lambda);
+      if (!masseyRatings || masseyRatings.size === 0) {
+        meta.model = 'path';
+        meta.fallback = true;
+      } else {
+        meta.lambda = (isFinite(p.lambda) && p.lambda > 0) ? p.lambda : 0.001;
+        masseyRatings.forEach(function (value, team) { if (stats[team]) stats[team].rating = value; });
+      }
+    }
+
+    if (meta.model === 'path') {
+      var manual = (typeof p.gamma === 'number' && isFinite(p.gamma)) ? clamp(p.gamma, 0.05, 0.95) : null;
+      var gamma = manual === null ? autoGamma(analysis.edges) : manual;
+      meta.gamma = gamma;
+      meta.gammaAuto = manual === null;
+      meta.statistic = 'arithmetic';
+      var path = computePathScores(teams, analysis.edges, gamma);
+      teams.forEach(function (t) {
+        var row = path.get(t);
+        if (!row) return;
+        var s = stats[t];
+        s.outLinks = row.out;
+        s.inLinks = row.in;
+        s.rawScore = row.out - row.in;
+        s.reachOut = row.reachOut;
+        s.reachIn = row.reachIn;
+        s.rating = s.rawScore;
+      });
+    }
+
+    var zs = standardize(teams.map(function (t) { return stats[t].rating; }));
+    teams.forEach(function (t, i) { stats[t].zScore = zs[i]; });
+    return { stats: stats, meta: meta };
+  }
+
+  /* Ranking order shared by the table and the graph badges. */
+  function sortedTeams(stats, teams) {
+    return teams.slice().sort(function (a, b) {
+      var diff = stats[b].rating - stats[a].rating;
+      if (Math.abs(diff) > 1e-9) return diff;
+      var outDiff = (stats[b].outLinks || 0) - (stats[a].outLinks || 0);
+      if (Math.abs(outDiff) > 1e-9) return outDiff;
+      return compareNames(a, b);
+    });
+  }
+
+  global.RankingCore = {
+    MOV_MAX: MOV_MAX,
+    MODELS: MODELS,
+    clamp: clamp,
+    compareNames: compareNames,
+    createId: createId,
+    esc: esc,
+    normalizeMov: normalizeMov,
+    getKFactor: getKFactor,
+    attenuateMOV: attenuateMOV,
+    teamKey: teamKey,
+    registerTeam: registerTeam,
+    resolveTeam: resolveTeam,
+    parseCSV: parseCSV,
+    csvField: csvField,
+    serializeCSV: serializeCSV,
+    parseGameRows: parseGameRows,
+    buildEdges: buildEdges,
+    findSCCsIterative: findSCCsIterative,
+    computeTierLevels: computeTierLevels,
+    buildAnalysis: buildAnalysis,
+    computePathScores: computePathScores,
+    computeMassey: computeMassey,
+    solveLinearSystem: solveLinearSystem,
+    autoGamma: autoGamma,
+    standardize: standardize,
+    computeTeamStats: computeTeamStats,
+    sortedTeams: sortedTeams
+  };
+})(window);
+/* RANKING_CORE_END */
+    </script>
+
+    <script>
+/* RANKING_UI_START — DOM, events and vis-network rendering. */
+(function () {
+  'use strict';
+  var C = window.RankingCore;
+
+  var games = [];
+  var teamForms = new Map();
+  var ratingModel = 'path';
+  var modelParams = { gamma: null, lambda: 0.001 };
+  var previousRanks = {};
+  var lastCalculatedRanks = {};
+  var visNetworkInstance = null;
+  var graphLayoutMode = 'circle';
+  var selectedNodeId = null;
+  var currentGraphAnalysis = null;
+  var lastGraphTeamsKey = null;
+
+  /* 2012 NFC North v AFC South sample (winner, loser, margin). */
+  var PRESET_ROWS = [
+    ['Chicago', 'Indianapolis', 20], ['Minnesota', 'Jacksonville', 3],
+    ['Indianapolis', 'Minnesota', 3], ['Tennessee', 'Detroit', 3],
+    ['Indianapolis', 'Green Bay', 3], ['Chicago', 'Jacksonville', 38],
+    ['Minnesota', 'Tennessee', 23], ['Green Bay', 'Houston', 18],
+    ['Green Bay', 'Jacksonville', 9], ['Chicago', 'Tennessee', 31],
+    ['Detroit', 'Jacksonville', 17], ['Houston', 'Chicago', 7],
+    ['Houston', 'Detroit', 3], ['Indianapolis', 'Detroit', 2],
+    ['Minnesota', 'Houston', 17], ['Green Bay', 'Tennessee', 48]
+  ];
+  var PRESET_DEMO = PRESET_ROWS.map(function (row, index) {
+    return { id: 'preset-' + (index + 1), winner: row[0], loser: row[1], mov: row[2] };
+  });
+
+  function $(id) { return document.getElementById(id); }
+
+  function showNotification(message, type) {
+    var container = $('toast-container');
+    if (!container) return;
+    var palette = 'bg-slate-900 border-slate-700 text-slate-200';
+    if (type === 'error') palette = 'bg-rose-950/90 border-rose-800 text-rose-200';
+    if (type === 'success') palette = 'bg-emerald-950/90 border-emerald-800 text-emerald-200';
+    var toast = document.createElement('div');
+    toast.className = 'pointer-events-auto px-4 py-2.5 rounded-lg border text-xs shadow-xl transition-all duration-300 transform translate-y-2 opacity-0 ' + palette;
+    toast.textContent = message;
+    container.appendChild(toast);
+    while (container.children.length > 4) container.removeChild(container.firstChild);
+    requestAnimationFrame(function () { toast.classList.remove('translate-y-2', 'opacity-0'); });
+    setTimeout(function () {
+      toast.classList.add('opacity-0', '-translate-y-2');
+      setTimeout(function () { if (toast.parentNode) toast.remove(); }, 300);
+    }, 3200);
+  }
+
+  function buildTeamForms() {
+    teamForms = new Map();
+    games.forEach(function (g) {
+      C.registerTeam(g.winner, teamForms);
+      C.registerTeam(g.loser, teamForms);
+    });
+  }
+
+  function updateDatalist() {
+    var datalist = $('teams-list');
+    if (!datalist) return;
+    datalist.textContent = '';
+    var seen = new Set();
+    games.forEach(function (g) {
+      [g.winner, g.loser].forEach(function (team) {
+        if (seen.has(team)) return;
+        seen.add(team);
+        var option = document.createElement('option');
+        option.value = team;
+        datalist.appendChild(option);
+      });
+    });
+  }
+
+  function gameKey(g) { return g.winner.toLowerCase() + '|' + g.loser.toLowerCase() + '|' + g.mov; }
+
+  function formatMov(mov) { return Number.isInteger(mov) ? String(mov) : String(Math.round(mov * 100) / 100); }
+
+  function formatK(value) {
+    if (!isFinite(value)) return '—';
+    return Math.abs(value) >= 1 ? value.toFixed(2) : Number(value.toPrecision(3)).toString();
+  }
+
+  function formatRating(value) {
+    if (!isFinite(value)) return '—';
+    return (value > 0 ? '+' : '') + value.toFixed(2);
+  }
+
+  /* ---------- match history ---------- */
+
+  function renderGameHistory() {
+    var tbody = $('game-list');
+    var count = $('game-count');
+    if (count) count.textContent = games.length;
+    if (!tbody) return;
+    tbody.textContent = '';
+    if (games.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="4" class="py-6 text-center text-slate-500 text-xs">No game data recorded yet.</td></tr>';
+      return;
+    }
+    var fragment = document.createDocumentFragment();
+    games.forEach(function (g) {
+      var tr = document.createElement('tr');
+      tr.className = 'hover:bg-slate-900/80';
+
+      var tdWinner = document.createElement('td');
+      tdWinner.className = 'py-2 px-3 font-semibold text-emerald-400';
+      tdWinner.textContent = g.winner;
+
+      var tdLoser = document.createElement('td');
+      tdLoser.className = 'py-2 px-3 text-slate-300';
+      tdLoser.textContent = g.loser;
+
+      var tdMov = document.createElement('td');
+      tdMov.className = 'py-2 px-3 text-center text-slate-400';
+      tdMov.textContent = '+' + formatMov(g.mov);
+
+      var tdAction = document.createElement('td');
+      tdAction.className = 'py-2 px-2 text-right';
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'text-slate-500 hover:text-rose-400 transition p-1';
+      button.title = 'Delete match';
+      button.setAttribute('aria-label', 'Delete match ' + g.winner + ' vs ' + g.loser);
+      button.setAttribute('data-game-id', g.id);
+      button.innerHTML = '<i class="fa-solid fa-trash-can" aria-hidden="true"></i>';
+      tdAction.appendChild(button);
+
+      tr.appendChild(tdWinner);
+      tr.appendChild(tdLoser);
+      tr.appendChild(tdMov);
+      tr.appendChild(tdAction);
+      fragment.appendChild(tr);
+    });
+    tbody.appendChild(fragment);
+  }
+
+  function deleteGame(id) {
+    if (!id) return;
+    snapshotCurrentRanks();
+    games = games.filter(function (g) { return g.id !== id; });
+    selectedNodeId = null;
+    updateApp({ reseed: true });
+  }
+
+  /* Captures the last painted ranking as the baseline for the next recalculation. Renders only ever
+     update lastCalculatedRanks, so repaints cannot clobber this comparison. */
+  function snapshotCurrentRanks() { previousRanks = Object.assign({}, lastCalculatedRanks); }
+
+  /* ---------- pipeline ---------- */
+
+  function updateApp(options) {
+    var opts = options || {};
+    buildTeamForms();
+    updateDatalist();
+    renderGameHistory();
+    var analysis = C.buildAnalysis(games);
+    analysis.stats = {};
+    currentGraphAnalysis = analysis;
+    recomputeStats();
+    applyRenderedModel(analysis, opts);
+  }
+
+  /* Re-runs only the rating model. */
+  function recomputeStats() {
+    if (!currentGraphAnalysis) return;
+    var result = C.computeTeamStats(currentGraphAnalysis, games, ratingModel, modelParams);
+    currentGraphAnalysis.stats = result.stats;
+    currentGraphAnalysis.ratingMeta = result.meta;
+  }
+
+  function applyRatingModel(options) {
+    if (!currentGraphAnalysis) { updateApp(options); return; }
+    recomputeStats();
+    applyRenderedModel(currentGraphAnalysis, options || {});
+  }
+
+  function applyRenderedModel(analysis, options) {
+    renderModelCaption(analysis);
+    renderRankings(analysis);
+    renderGraph(analysis, options || {});
+  }
+
+  function renderModelCaption(analysis) {
+    var caption = $('model-caption');
+    if (!caption) return;
+    var meta = analysis.ratingMeta || { model: 'path' };
+    var bits = [];
+    if (meta.model === 'path') {
+      bits.push('Model: Path Score (arithmetic mean, summed)');
+      bits.push('γ ' + (isFinite(meta.gamma) ? meta.gamma.toFixed(2) : '—') + (meta.gammaAuto ? ' auto' : ' manual'));
+      bits.push('k ' + formatK(analysis.k));
+      bits.push(analysis.edges.length + (analysis.edges.length === 1 ? ' game' : ' games'));
+      var gammaInput = $('param-gamma');
+      if (gammaInput && meta.gammaAuto) gammaInput.placeholder = 'auto ' + meta.gamma.toFixed(2);
+    } else {
+      bits.push('Model: Massey');
+      bits.push('ridge λ ' + (isFinite(meta.lambda) ? meta.lambda.toFixed(4) : '0.0010'));
+      bits.push('k ' + formatK(analysis.k));
+      bits.push(meta.games + (meta.games === 1 ? ' game' : ' games'));
+    }
+    if (meta.fallback) bits.push('model solve failed — showing Path Score');
+    caption.textContent = bits.join(' · ') + ' — click a row to highlight its lineage.';
+  }
+
+  /* ---------- rankings table ---------- */
+
+  function buildRankChangeCell(team, rank) {
+    var td = document.createElement('td');
+    td.className = 'py-3 px-3 text-center';
+    var prev = previousRanks[team];
+    if (prev === undefined) {
+      var dash = document.createElement('span');
+      dash.className = 'text-slate-500 font-mono';
+      dash.textContent = '-';
+      td.appendChild(dash);
+      return td;
+    }
+    var diff = prev - rank;
+    if (diff === 0) {
+      var zero = document.createElement('span');
+      zero.className = 'text-slate-400 font-mono';
+      zero.textContent = '0';
+      td.appendChild(zero);
+      return td;
+    }
+    var span = document.createElement('span');
+    span.className = (diff > 0 ? 'text-emerald-400' : 'text-rose-400') + ' font-semibold flex items-center justify-center gap-1';
+    var icon = document.createElement('i');
+    icon.className = 'fa-solid ' + (diff > 0 ? 'fa-caret-up' : 'fa-caret-down');
+    icon.setAttribute('aria-hidden', 'true');
+    span.appendChild(icon);
+    span.appendChild(document.createTextNode(diff > 0 ? ' +' + diff : ' ' + diff));
+    td.appendChild(span);
+    return td;
+  }
+
+  function renderRankings(analysis) {
+    var tbody = $('rankings-table');
+    if (!tbody) return;
+    var teams = analysis.teams;
+    var stats = analysis.stats || {};
+
+    if (teams.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="8" class="py-8 text-center text-slate-500">No team data to display.</td></tr>';
+      previousRanks = {};
+      lastCalculatedRanks = {};
+      return;
+    }
+
+    var sorted = C.sortedTeams(stats, teams);
+    var currentRanks = {};
+    sorted.forEach(function (t, i) { currentRanks[t] = i + 1; });
+    /* Track the freshly painted order for the next snapshot; previousRanks is deliberately left alone
+       so a repaint still reports the change since the pre-recalculation ranking. */
+    lastCalculatedRanks = currentRanks;
+    tbody.textContent = '';
+    var fragment = document.createDocumentFragment();
+
+    sorted.forEach(function (team, idx) {
+      var s = stats[team];
+      var rank = idx + 1;
+      var selected = (team === selectedNodeId);
+
+      var tr = document.createElement('tr');
+      tr.className = selected
+        ? 'cursor-pointer bg-brand-950/80 border-l-4 border-l-brand-400 font-semibold shadow-inner'
+        : 'cursor-pointer hover:bg-slate-900/80 transition';
+      tr.setAttribute('data-team', team);
+      tr.setAttribute('tabindex', '0');
+      tr.setAttribute('aria-selected', selected ? 'true' : 'false');
+      tr.title = 'Click to select ' + team + ' in the graph';
+
+      var tdRank = document.createElement('td');
+      tdRank.className = 'py-3 px-3';
+      var rankBadge = document.createElement('span');
+      if (rank === 1) rankBadge.className = 'bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded font-bold';
+      else if (rank === 2) rankBadge.className = 'bg-slate-300/20 text-slate-200 border border-slate-400/40 px-2 py-0.5 rounded font-bold';
+      else if (rank === 3) rankBadge.className = 'bg-amber-700/20 text-amber-500 border border-amber-700/40 px-2 py-0.5 rounded font-bold';
+      else rankBadge.className = 'text-slate-400 font-bold';
+      rankBadge.textContent = '#' + rank;
+      tdRank.appendChild(rankBadge);
+      tr.appendChild(tdRank);
+
+      var tdTeam = document.createElement('td');
+      tdTeam.className = 'py-3 px-3 font-semibold text-slate-100 font-sans flex items-center gap-1.5';
+      if (selected) {
+        var marker = document.createElement('i');
+        marker.className = 'fa-solid fa-crosshairs text-brand-400 text-xs';
+        marker.setAttribute('aria-hidden', 'true');
+        tdTeam.appendChild(marker);
+      }
+      var nameSpan = document.createElement('span');
+      nameSpan.textContent = team;
+      tdTeam.appendChild(nameSpan);
+      tr.appendChild(tdTeam);
+
+      var record = document.createElement('td');
+      record.className = 'py-3 px-3 text-center text-slate-300';
+      record.textContent = s.wins + '-' + s.losses;
+      tr.appendChild(record);
+
+      tr.appendChild(buildRankChangeCell(team, rank));
+
+      var outCell = document.createElement('td');
+      if (s.outLinks === null) {
+        outCell.className = 'py-3 px-3 text-center text-slate-600';
+        outCell.textContent = '—';
+        outCell.title = 'Path Score model only';
+      } else {
+        outCell.className = 'py-3 px-3 text-center text-emerald-400 font-medium';
+        outCell.textContent = s.outLinks.toFixed(2);
+        outCell.title = 'Sum of best paths to ' + s.reachOut + ' reachable team(s)';
+      }
+      tr.appendChild(outCell);
+
+      var inCell = document.createElement('td');
+      if (s.inLinks === null) {
+        inCell.className = 'py-3 px-3 text-center text-slate-600';
+        inCell.textContent = '—';
+        inCell.title = 'Path Score model only';
+      } else {
+        inCell.className = 'py-3 px-3 text-center text-rose-400 font-medium';
+        inCell.textContent = s.inLinks.toFixed(2);
+        inCell.title = 'Sum of best paths from ' + s.reachIn + ' reachable team(s)';
+      }
+      tr.appendChild(inCell);
+
+      var rawCell = document.createElement('td');
+      rawCell.className = 'py-3 px-3 text-right font-semibold ' + (s.zScore > 0.001 ? 'text-emerald-400' : (s.zScore < -0.001 ? 'text-rose-400' : 'text-slate-400'));
+      rawCell.textContent = formatRating(s.rating);
+      tr.appendChild(rawCell);
+
+      var zCell = document.createElement('td');
+      zCell.className = 'py-3 px-3 text-right font-bold text-brand-400';
+      zCell.textContent = (s.zScore >= 0 ? '+' : '') + s.zScore.toFixed(2);
+      tr.appendChild(zCell);
+
+      fragment.appendChild(tr);
+    });
+    tbody.appendChild(fragment);
+  }
+
+  /* ---------- graph ---------- */
+
+  function destroyNetwork() {
+    if (visNetworkInstance) {
+      visNetworkInstance.destroy();
+      visNetworkInstance = null;
+    }
+    lastGraphTeamsKey = null;
+  }
+
+  function renderGraph(analysis, options) {
+    var opts = options || {};
+    var container = $('graph-container');
+    if (!container) return;
+
+    if (analysis.teams.length === 0) {
+      destroyNetwork();
+      container.innerHTML = '<div class="h-full flex items-center justify-center text-slate-500 text-sm px-6 text-center">No teams yet — add a match or load the sample dataset.</div>';
+      return;
+    }
+    if (!window.vis || !window.vis.Network) {
+      destroyNetwork();
+      container.innerHTML = '<div class="h-full flex items-center justify-center text-rose-300 text-sm px-6 text-center">The graph library (vis-network) failed to load from its CDN. Match input and ratings still work.</div>';
+      return;
+    }
+
+    var stats = analysis.stats || {};
+    var sorted = C.sortedTeams(stats, analysis.teams);
+    var rankMap = {};
+    sorted.forEach(function (t, i) { rankMap[t] = i + 1; });
+
+    var teamsKey = analysis.teams.join('\u0000');
+    var structural = (teamsKey !== lastGraphTeamsKey) || opts.rebuild === true;
+    var reseed = structural || opts.reseed === true;
+    var refit = reseed || opts.refit === true || !visNetworkInstance;
+    var previousPositions = (!reseed && visNetworkInstance) ? visNetworkInstance.getPositions() : null;
+    var currentView = null;
+    if (!reseed && !opts.rebuild && visNetworkInstance) {
+      try {
+        currentView = { position: visNetworkInstance.getViewPosition(), scale: visNetworkInstance.getScale() };
+      } catch (error) {
+        currentView = null;
+      }
+    }
+
+    var upstreamAncestors = new Set();
+    var downstreamDescendants = new Set();
+    var connectedEdges = new Set();
+    if (selectedNodeId && stats[selectedNodeId]) {
+      var inAdj = new Map();
+      var outAdj = new Map();
+      analysis.teams.forEach(function (t) { inAdj.set(t, []); outAdj.set(t, []); });
+      analysis.edges.forEach(function (e) {
+        if (inAdj.get(e.loser)) inAdj.get(e.loser).push(e.winner);
+        if (outAdj.get(e.winner)) outAdj.get(e.winner).push(e.loser);
+      });
+      var qUp = [selectedNodeId];
+      for (var qi = 0; qi < qUp.length; qi++) {
+        var parents = inAdj.get(qUp[qi]) || [];
+        for (var pi = 0; pi < parents.length; pi++) {
+          if (!upstreamAncestors.has(parents[pi])) { upstreamAncestors.add(parents[pi]); qUp.push(parents[pi]); }
+        }
+      }
+      var qDown = [selectedNodeId];
+      for (var qj = 0; qj < qDown.length; qj++) {
+        var kids = outAdj.get(qDown[qj]) || [];
+        for (var ki = 0; ki < kids.length; ki++) {
+          if (!downstreamDescendants.has(kids[ki])) { downstreamDescendants.add(kids[ki]); qDown.push(kids[ki]); }
+        }
+      }
+      analysis.edges.forEach(function (e) {
+        var up = (e.winner === selectedNodeId || upstreamAncestors.has(e.winner)) &&
+                 (e.loser === selectedNodeId || upstreamAncestors.has(e.loser));
+        var down = (e.winner === selectedNodeId || downstreamDescendants.has(e.winner)) &&
+                   (e.loser === selectedNodeId || downstreamDescendants.has(e.loser));
+        if (up || down) connectedEdges.add(e.id);
+      });
+    }
+
+    /* Deterministic seeds: one row per dependency tier (or a circle). Teams in the same
+       strongly connected group share a tier, so loops stay visible without deleting edges. */
+    var seeds = {};
+    if (graphLayoutMode === 'circle') {
+      var count = analysis.teams.length;
+      var radius = Math.max(220, count * 40);
+      analysis.teams.forEach(function (team, idx) {
+        var angle = (2 * Math.PI * idx / Math.max(count, 1)) - Math.PI / 2;
+        seeds[team] = { x: radius * Math.cos(angle), y: radius * Math.sin(angle) };
+      });
+    } else {
+      var tierRows = new Map();
+      analysis.teams.forEach(function (team) {
+        var level = analysis.tiers.get(team) || 0;
+        if (!tierRows.has(level)) tierRows.set(level, []);
+        tierRows.get(level).push(team);
+      });
+      tierRows.forEach(function (list, level) {
+        list.sort(function (a, b) { return (rankMap[a] || 99) - (rankMap[b] || 99); });
+        list.forEach(function (team, idx) {
+          seeds[team] = { x: (idx - (list.length - 1) / 2) * 155, y: level * 115 };
+        });
+      });
+    }
+
+    var ratingMeta = analysis.ratingMeta || { model: 'path' };
+    var modelLabel = ratingMeta.model === 'massey' ? 'Massey' : 'Path Score';
+
+    var nodes = analysis.teams.map(function (team) {
+      var s = stats[team] || { zScore: 0, wins: 0, losses: 0, rating: 0 };
+      var rank = rankMap[team] || 99;
+      var border = '#3b82f6';
+      var background = '#0f172a';
+      if (rank === 1) { border = '#f59e0b'; background = '#1e1b4b'; }
+      else if (s.zScore >= 0.75) { border = '#10b981'; }
+      else if (s.zScore <= -0.75) { border = '#64748b'; }
+      var opacity = 1;
+      if (selectedNodeId && stats[selectedNodeId]) {
+        if (team === selectedNodeId) { border = '#fbbf24'; background = '#1e293b'; }
+        else if (upstreamAncestors.has(team)) { border = '#f97316'; }
+        else if (downstreamDescendants.has(team)) { border = '#10b981'; }
+        else { opacity = 0.25; }
+      }
+      var position = reseed
+        ? (seeds[team] || { x: 0, y: 0 })
+        : ((previousPositions && previousPositions[team]) || seeds[team] || { x: 0, y: 0 });
+      var tooltip = '<b>' + C.esc(team) + '</b>' +
+        '<br>' + C.esc(modelLabel) + ': ' + C.esc(formatRating(s.rating)) +
+        ' · z ' + C.esc((s.zScore >= 0 ? '+' : '') + s.zScore.toFixed(2)) +
+        '<br>Record: ' + s.wins + '-' + s.losses;
+      return {
+        id: team,
+        label: '#' + rank + ' ' + team + '\n(' + s.wins + '-' + s.losses + ')',
+        title: tooltip,
+        x: position.x,
+        y: position.y,
+        color: {
+          background: background,
+          border: border,
+          highlight: { background: '#1e293b', border: '#f59e0b' }
+        },
+        font: { color: opacity < 1 ? '#64748b' : '#f8fafc', size: 12, face: 'Inter', multi: true },
+        borderWidth: team === selectedNodeId ? 3 : 2,
+        shape: 'box',
+        margin: 10,
+        opacity: opacity
+      };
+    });
+
+    var pairTotals = {};
+    analysis.edges.forEach(function (e) {
+      var key = e.winner + '\u0000' + e.loser;
+      pairTotals[key] = (pairTotals[key] || 0) + 1;
+    });
+
+    var edges = analysis.edges.map(function (edge) {
+      var pairKey = edge.winner + '\u0000' + edge.loser;
+      var isParallel = pairTotals[pairKey] > 1;
+      var tierFrom = analysis.tiers.get(edge.winner) || 0;
+      var tierTo = analysis.tiers.get(edge.loser) || 0;
+      var curved = isParallel || tierFrom === tierTo;
+      var color = '#3b82f6';
+      var opacity = 0.6;
+      if (selectedNodeId && stats[selectedNodeId]) {
+        if (edge.winner === selectedNodeId) {
+          opacity = 0.95;
+          color = '#10b981';
+        } else if (edge.loser === selectedNodeId) {
+          opacity = 0.95;
+          color = '#f97316';
+        } else if (connectedEdges.has(edge.id)) {
+          opacity = 0.95;
+          color = '#3b82f6';
+        } else {
+          opacity = 0.08;
+        }
+      }
+      var tooltip = '<b>' + C.esc(edge.winner) + ' → ' + C.esc(edge.loser) + '</b>' +
+        '<br>MOV ' + C.esc(formatMov(edge.mov)) + ' · attenuated ' + C.esc(edge.attenuatedMov.toFixed(2)) +
+        (isParallel ? '<br>' + pairTotals[pairKey] + ' games between this pair' : '');
+      return {
+        id: edge.id,
+        from: edge.winner,
+        to: edge.loser,
+        arrows: { to: { enabled: true, scaleFactor: 0.8 } },
+        color: { color: color, opacity: opacity },
+        width: 1.6,
+        smooth: curved
+          ? { enabled: true, type: 'curvedCW', roundness: 0.18 }
+          : { enabled: true, type: 'cubicBezier', forceDirection: 'vertical', roundness: 0.35 },
+        title: tooltip
+      };
+    });
+
+    var data = { nodes: new vis.DataSet(nodes), edges: new vis.DataSet(edges) };
+    var visOptions = {
+      physics: { enabled: false },
+      interaction: { dragNodes: true, zoomView: true, hover: true, hideEdgesOnDrag: false }
+    };
+
+    var created = false;
+    if (!visNetworkInstance || opts.rebuild === true) {
+      if (visNetworkInstance) {
+        visNetworkInstance.destroy();
+        visNetworkInstance = null;
+      }
+      container.innerHTML = '';
+      visNetworkInstance = new vis.Network(container, data, visOptions);
+      created = true;
+      visNetworkInstance.on('click', function (params) {
+        var clicked = params.nodes.length > 0 ? params.nodes[0] : null;
+        var nextSelection = (clicked && clicked === selectedNodeId) ? null : clicked;
+        selectedNodeId = nextSelection;
+        window.requestAnimationFrame(function () {
+          if (!currentGraphAnalysis) return;
+          applyRenderedModel(currentGraphAnalysis, nextSelection ? { focus: nextSelection } : {});
+        });
+      });
+      visNetworkInstance.on('doubleClick', function () {
+        selectedNodeId = null;
+        window.requestAnimationFrame(function () {
+          if (currentGraphAnalysis) applyRenderedModel(currentGraphAnalysis, {});
+        });
+      });
+    } else {
+      visNetworkInstance.setData(data);
+      if (currentView) {
+        try {
+          visNetworkInstance.moveTo({
+            position: currentView.position,
+            scale: currentView.scale,
+            animation: false
+          });
+        } catch (error) {
+          /* ignore view restore errors */
+        }
+      }
+    }
+
+    lastGraphTeamsKey = teamsKey;
+    if (created || refit) visNetworkInstance.fit({ animation: false });
+    if (opts.focus) {
+      try {
+        visNetworkInstance.focus(opts.focus, {
+          scale: visNetworkInstance.getScale(),
+          animation: { duration: 350, easingFunction: 'easeInOutQuad' }
+        });
+      } catch (error) {
+        /* node removed between render and focus */
+      }
+    }
+  }
+
+  /* ---------- controls ---------- */
+
+  var ACTIVE_BUTTON = 'px-2.5 py-1 text-[11px] font-medium rounded transition bg-brand-600 text-white';
+  var INACTIVE_BUTTON = 'px-2.5 py-1 text-[11px] font-medium rounded transition text-slate-400 hover:text-white';
+
+  function updateLayoutButtons() {
+    var tiered = $('graph-layout-tiered');
+    var circle = $('graph-layout-circle');
+    if (tiered) {
+      tiered.className = graphLayoutMode === 'tiered' ? ACTIVE_BUTTON : INACTIVE_BUTTON;
+      tiered.setAttribute('aria-pressed', graphLayoutMode === 'tiered' ? 'true' : 'false');
+    }
+    if (circle) {
+      circle.className = graphLayoutMode === 'circle' ? ACTIVE_BUTTON : INACTIVE_BUTTON;
+      circle.setAttribute('aria-pressed', graphLayoutMode === 'circle' ? 'true' : 'false');
+    }
+  }
+
+  function setGraphLayout(mode) {
+    graphLayoutMode = (mode === 'circle') ? 'circle' : 'tiered';
+    updateLayoutButtons();
+    if (currentGraphAnalysis) renderGraph(currentGraphAnalysis, { rebuild: true, refit: true });
+  }
+
+  function updateModelButtons() {
+    ['path', 'massey'].forEach(function (model) {
+      var button = $('model-' + model);
+      if (!button) return;
+      button.className = ratingModel === model ? ACTIVE_BUTTON : INACTIVE_BUTTON;
+      button.setAttribute('aria-pressed', ratingModel === model ? 'true' : 'false');
+    });
+  }
+
+  function updateModelControls() {
+    var pathOn = ratingModel === 'path';
+    var gammaWrap = $('gamma-wrap');
+    if (gammaWrap) gammaWrap.classList.toggle('hidden', !pathOn);
+  }
+
+  function setRatingModel(model) {
+    if (!C.MODELS[model] || model === ratingModel) return;
+    ratingModel = model;
+    updateModelButtons();
+    updateModelControls();
+    snapshotCurrentRanks();
+    applyRatingModel();
+  }
+
+  function selectTeam(team) {
+    if (!team) return;
+    var nextSelection = (selectedNodeId === team) ? null : team;
+    selectedNodeId = nextSelection;
+    if (currentGraphAnalysis) applyRenderedModel(currentGraphAnalysis, nextSelection ? { focus: nextSelection } : {});
+  }
+
+  /* ---------- CSV import / export ---------- */
+
+  function showCSVStatus(message, type) {
+    var status = $('csv-import-status');
+    if (!status) return;
+    status.classList.remove('hidden');
+    status.classList.remove('bg-rose-950/50', 'text-rose-300', 'border-rose-800');
+    status.classList.remove('bg-emerald-950/50', 'text-emerald-300', 'border-emerald-800');
+    if (type === 'error') status.classList.add('bg-rose-950/50', 'text-rose-300', 'border', 'border-rose-800');
+    else status.classList.add('bg-emerald-950/50', 'text-emerald-300', 'border', 'border-emerald-800');
+    status.textContent = message;
+  }
+
+  function closeCSVModal() {
+    var modal = $('csv-modal');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  function readCSVFile(file) {
+    if (!file) return;
+    var textarea = $('csv-paste-input');
+    if (file.size > 5 * 1024 * 1024) {
+      showCSVStatus('That file is larger than 5 MB — split it before importing.', 'error');
+      return;
+    }
+    if (typeof file.text === 'function') {
+      file.text().then(function (text) { textarea.value = text; }).catch(function () {
+        showCSVStatus('Could not read that file. Paste the CSV text instead.', 'error');
+      });
+    } else {
+      var reader = new FileReader();
+      reader.onload = function (evt) { textarea.value = String(evt.target.result || ''); };
+      reader.onerror = function () { showCSVStatus('Could not read that file. Paste the CSV text instead.', 'error'); };
+      reader.readAsText(file);
+    }
+  }
+
+  function summariseImportErrors(result) {
+    var errors = result.errors || [];
+    var lines = errors.slice(0, 4).map(function (error) {
+      return 'line ' + error.line + ': ' + error.message;
+    });
+    if (errors.length > 4) lines.push('…and ' + (errors.length - 4) + ' more');
+    return lines.join('\n');
+  }
+
+  function importCSV() {
+    var textarea = $('csv-paste-input');
+    var text = textarea ? textarea.value : '';
+    if (!text.trim()) {
+      showCSVStatus('Please select a file or paste CSV text first.', 'error');
+      return;
+    }
+    buildTeamForms();
+    var result = C.parseGameRows(C.parseCSV(text), { makeId: C.createId, teamForms: teamForms });
+    if (result.games.length === 0) {
+      showCSVStatus('No valid match rows found.\n' + summariseImportErrors(result), 'error');
+      return;
+    }
+    var modeInput = document.querySelector('input[name="import-mode"]:checked');
+    var mode = modeInput ? modeInput.value : 'replace';
+    var existing = new Set(games.map(gameKey));
+    var duplicates = result.games.filter(function (g) { return existing.has(gameKey(g)); }).length;
+
+    snapshotCurrentRanks();
+    if (mode === 'replace') {
+      games = result.games;
+      previousRanks = {};
+      lastCalculatedRanks = {};
+    } else {
+      games = games.concat(result.games);
+    }
+    selectedNodeId = null;
+    updateApp({ reseed: true, refit: true });
+    closeCSVModal();
+
+    var summary = 'Imported ' + result.games.length + ' match(es)';
+    if (result.skipped) summary += ' · ' + result.skipped + ' skipped';
+    if (duplicates + result.duplicates) summary += ' · ' + (duplicates + result.duplicates) + ' duplicate(s)';
+    showNotification(summary, 'success');
+  }
+
+  function exportGamesToCSV() {
+    if (games.length === 0) {
+      showNotification('No game results available to export.', 'error');
+      return;
+    }
+    var rows = games.map(function (g) { return [g.winner, g.loser, g.mov]; });
+    var csv = C.serializeCSV(['Winner', 'Loser', 'MarginOfVictory'], rows);
+    var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement('a');
+    link.href = url;
+    link.download = 'team_matches_' + new Date().toISOString().slice(0, 10) + '.csv';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1500);
+  }
+
+  /* ---------- event wiring & boot ---------- */
+
+  function setupEventListeners() {
+    var form = $('game-form');
+    if (form) {
+      form.addEventListener('submit', function (event) {
+        event.preventDefault();
+        var winner = C.resolveTeam($('winner-input').value, teamForms);
+        var loser = C.resolveTeam($('loser-input').value, teamForms);
+        var mov = C.normalizeMov($('mov-input').value);
+        if (!winner.ok) { showNotification('Winner: ' + winner.error, 'error'); return; }
+        if (!loser.ok) { showNotification('Loser: ' + loser.error, 'error'); return; }
+        if (winner.key === loser.key) { showNotification('A team cannot beat itself.', 'error'); return; }
+        if (!mov.ok) { showNotification(mov.error, 'error'); return; }
+        snapshotCurrentRanks();
+        games.push({
+          id: C.createId(),
+          winner: C.registerTeam(winner.name, teamForms),
+          loser: C.registerTeam(loser.name, teamForms),
+          mov: mov.value
+        });
+        $('winner-input').value = '';
+        $('loser-input').value = '';
+        $('mov-input').value = '7';
+        updateApp({ reseed: true });
+        $('winner-input').focus();
+      });
+    }
+
+    ['path', 'massey'].forEach(function (model) {
+      var button = $('model-' + model);
+      if (button) button.addEventListener('click', function () { setRatingModel(model); });
+    });
+
+    var gammaInput = $('param-gamma');
+    if (gammaInput) {
+      gammaInput.addEventListener('input', function () {
+        var value = gammaInput.value.trim();
+        modelParams.gamma = value === '' ? null : Number(value);
+        snapshotCurrentRanks();
+        applyRatingModel();
+      });
+    }
+
+    var tiered = $('graph-layout-tiered');
+    if (tiered) tiered.addEventListener('click', function () { setGraphLayout('tiered'); });
+    var circle = $('graph-layout-circle');
+    if (circle) circle.addEventListener('click', function () { setGraphLayout('circle'); });
+
+    var center = $('btn-center-graph');
+    if (center) center.addEventListener('click', function () {
+      if (visNetworkInstance) visNetworkInstance.fit({ animation: { duration: 450 } });
+    });
+    var reset = $('btn-reset-layout');
+    if (reset) reset.addEventListener('click', function () {
+      selectedNodeId = null;
+      if (!currentGraphAnalysis) return;
+      renderGraph(currentGraphAnalysis, { reseed: true, refit: true });
+      renderRankings(currentGraphAnalysis);
+    });
+
+    var exportBtn = $('btn-export-csv');
+    if (exportBtn) exportBtn.addEventListener('click', exportGamesToCSV);
+
+    var gameList = $('game-list');
+    if (gameList) {
+      gameList.addEventListener('click', function (event) {
+        var button = event.target.closest('button[data-game-id]');
+        if (button) deleteGame(button.getAttribute('data-game-id'));
+      });
+    }
+
+    var rankTable = $('rankings-table');
+    if (rankTable) {
+      rankTable.addEventListener('click', function (event) {
+        var row = event.target.closest('tr[data-team]');
+        if (row) selectTeam(row.getAttribute('data-team'));
+      });
+      rankTable.addEventListener('keydown', function (event) {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        var row = event.target.closest('tr[data-team]');
+        if (!row) return;
+        event.preventDefault();
+        selectTeam(row.getAttribute('data-team'));
+      });
+    }
+
+    var demo = $('preset-demo');
+    if (demo) {
+      demo.addEventListener('click', function () {
+        games = PRESET_DEMO.map(function (g) {
+          return { id: g.id, winner: g.winner, loser: g.loser, mov: g.mov };
+        });
+        teamForms = new Map();
+        previousRanks = {};
+        lastCalculatedRanks = {};
+        selectedNodeId = null;
+        updateApp({ reseed: true, refit: true });
+      });
+    }
+    var clear = $('preset-clear');
+    if (clear) {
+      clear.addEventListener('click', function () {
+        if (games.length && !window.confirm('Remove all recorded matches?')) return;
+        games = [];
+        teamForms = new Map();
+        previousRanks = {};
+        lastCalculatedRanks = {};
+        selectedNodeId = null;
+        updateApp({ reseed: true, refit: true });
+      });
+    }
+
+    /* modals */
+    var guideModal = $('guide-modal');
+    var openGuide = $('btn-open-guide');
+    if (openGuide && guideModal) openGuide.addEventListener('click', function () { guideModal.classList.remove('hidden'); });
+    var closeGuide = $('btn-close-guide');
+    if (closeGuide && guideModal) closeGuide.addEventListener('click', function () { guideModal.classList.add('hidden'); });
+    if (guideModal) guideModal.addEventListener('click', function (event) { if (event.target === guideModal) guideModal.classList.add('hidden'); });
+
+    var csvModal = $('csv-modal');
+    var openCsv = $('btn-open-csv');
+    if (openCsv && csvModal) {
+      openCsv.addEventListener('click', function () {
+        var status = $('csv-import-status');
+        if (status) { status.classList.add('hidden'); status.textContent = ''; }
+        var textarea = $('csv-paste-input');
+        if (textarea) textarea.value = '';
+        var fileInputReset = $('csv-file-input');
+        if (fileInputReset) fileInputReset.value = '';
+        var replaceRadio = document.querySelector('input[name="import-mode"][value="replace"]');
+        if (replaceRadio) replaceRadio.checked = true;
+        csvModal.classList.remove('hidden');
+      });
+    }
+    ['btn-close-csv', 'btn-cancel-csv'].forEach(function (id) {
+      var button = $(id);
+      if (button) button.addEventListener('click', closeCSVModal);
+    });
+    if (csvModal) csvModal.addEventListener('click', function (event) { if (event.target === csvModal) closeCSVModal(); });
+
+    var dropzone = $('csv-dropzone');
+    var fileInput = $('csv-file-input');
+    if (dropzone && fileInput) {
+      dropzone.addEventListener('click', function () { fileInput.click(); });
+      dropzone.addEventListener('dragover', function (event) {
+        event.preventDefault();
+        dropzone.classList.add('border-emerald-500', 'bg-slate-900');
+      });
+      dropzone.addEventListener('dragleave', function () {
+        dropzone.classList.remove('border-emerald-500', 'bg-slate-900');
+      });
+      dropzone.addEventListener('drop', function (event) {
+        event.preventDefault();
+        dropzone.classList.remove('border-emerald-500', 'bg-slate-900');
+        var files = event.dataTransfer && event.dataTransfer.files;
+        if (!files || files.length === 0) return;
+        try { fileInput.files = files; } catch (error) { /* some browsers refuse; read directly */ }
+        readCSVFile(files[0]);
+      });
+      fileInput.addEventListener('change', function () {
+        if (fileInput.files && fileInput.files.length > 0) readCSVFile(fileInput.files[0]);
+      });
+    }
+    var confirmImport = $('btn-confirm-import');
+    if (confirmImport) confirmImport.addEventListener('click', importCSV);
+
+    document.addEventListener('keydown', function (event) {
+      if (event.key !== 'Escape') return;
+      if (csvModal && !csvModal.classList.contains('hidden')) closeCSVModal();
+      if (guideModal && !guideModal.classList.contains('hidden')) guideModal.classList.add('hidden');
+    });
+  }
+
+  function boot() {
+    games = PRESET_DEMO.map(function (g) {
+      return { id: g.id, winner: g.winner, loser: g.loser, mov: g.mov };
+    });
+    buildTeamForms();
+    updateLayoutButtons();
+    updateModelButtons();
+    updateModelControls();
+    setupEventListeners();
+    updateApp({ reseed: true, refit: true });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
+  else boot();
+})();
+/* RANKING_UI_END */
+    </script>
+</body>
+</html>

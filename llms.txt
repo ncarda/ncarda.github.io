@@ -21,8 +21,8 @@ Use information entropy and word analysis techniques to solve Wordle puzzles of 
 ### Merge Tool
 Compare, merge, and diff text content.
 
-### DAG Team Ranking
-Rank teams based on a directed acyclic graph.
+### Team Ranking
+Rank teams with margin-of-victory graph ratings, arithmetic-mean decay path scores, and least-squares ratings.
 
 ## Usage
 
