@@ -71,6 +71,23 @@
       ::-webkit-scrollbar-thumb:hover {
         background: #475569;
       }
+
+      /* Ensure the native date-picker icon is visible on the dark input */
+      #date-input {
+        color-scheme: dark;
+      }
+
+      #date-input::-webkit-calendar-picker-indicator {
+        opacity: 1;
+        cursor: pointer;
+        border-radius: 4px;
+        padding: 2px;
+        transition: background-color 150ms ease;
+      }
+
+      #date-input::-webkit-calendar-picker-indicator:hover {
+        background-color: rgba(96, 165, 250, 0.22);
+      }
     </style>
   </head>
   <body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
@@ -111,7 +128,7 @@
           </div>
           <div>
             <h1 class="font-bold text-xl sm:text-2xl leading-tight tracking-tight text-white">Team Ranking System</h1>
-            <p class="text-xs sm:text-sm text-slate-400">Margin-of-victory graph ratings with arithmetic-mean decay path scores</p>
+            <p class="text-xs sm:text-sm text-slate-400">Margin-of-victory graph ratings</p>
           </div>
         </div>
         <div class="flex items-center space-x-2.5 shrink-0">
@@ -208,12 +225,13 @@
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <div aria-label="Rating model" class="flex bg-slate-950 p-1 rounded-lg border border-slate-800" role="group">
-                <button aria-pressed="true" class="px-2.5 py-1 text-[11px] font-medium rounded transition bg-brand-600 text-white" data-model="path" id="model-path" title="Arithmetic-mean decayed best-path sums (default)">Path Score</button>
+                <button aria-pressed="true" class="px-2.5 py-1 text-[11px] font-medium rounded transition bg-brand-600 text-white" data-model="path" id="model-path" title="Arithmetic-mean decayed best-path sums (default)">Path Score</button>
                 <button aria-pressed="false" class="px-2.5 py-1 text-[11px] font-medium rounded transition text-slate-400 hover:text-white" data-model="massey" id="model-massey" title="Massey least-squares MOV rating">Massey</button>
               </div>
               <label class="flex items-center gap-1 text-[11px] text-slate-400" id="gamma-wrap" title="Decay factor per hop for the arithmetic-mean path model. Leave empty to auto-derive it from the edge-weight spread.">&gamma;
                 <input class="w-20 bg-slate-950 border border-slate-800 focus:border-brand-500 rounded px-2 py-1 text-[11px] text-slate-100 placeholder-slate-600 outline-none transition" id="param-gamma" inputmode="decimal" max="0.95" min="0.05" placeholder="auto" step="0.01" type="number">
-              </label>
+              </label>
+
             </div>
           </div>
           <div class="overflow-auto flex-1 min-h-0 border border-slate-800 rounded-lg bg-slate-950">
@@ -296,15 +314,15 @@
               <div>k = p95 / atanh(0.95)</div>
             </div>
             <p class="text-slate-400 mb-2">where <em>p95</em> is the interpolated 95th-percentile MOV of the dataset, atanh(0.95) &asymp; 1.8318, and tanh(1.8318) = 0.95 &mdash; so the 95th-percentile margin maps to 95% of the cap. <em>k</em> is recomputed whenever the match list changes.</p>
-            <p class="text-slate-400 mb-2">The saturated weight is then multiplied by a time-decay factor anchored to today so recent results carry more weight than old ones:</p>
+            <p class="text-slate-400 mb-2">The saturated weight is then multiplied by a time-decay factor anchored to the most recent game date in the dataset so the latest result carries full weight and older results decay:</p>
             <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 font-mono text-[11px] text-emerald-300 space-y-1 mb-2">
-              <div>days = max(0, today &minus; game date)</div>
-              <div>oldestDate = today &minus; oldest game date (maximum days)</div>
+              <div>days = latest game date &minus; game date</div>
+              <div>oldestDate = latest game date &minus; oldest game date (maximum days)</div>
               <div>decayRate = 0.60<sup>1 / oldestDate</sup></div>
               <div>timeDecay = max(decayRate<sup>days</sup>, 0.60)</div>
               <div>attenuated MOV = w &times; timeDecay</div>
             </div>
-            <p class="text-slate-500">The oldest game in the dataset sits at the 60% floor, and newer games decay toward that floor as time passes. If every game is on the same date, <em>oldestDate</em> = 0, so decayRate = 1 and every timeDecay = 1. Future-dated games are clamped to 0 days and receive decay 1.</p>
+            <p class="text-slate-500">The most recent game has <em>days</em> = 0 and therefore receives timeDecay = 1. The oldest game in the dataset sits at the 60% floor, and games in between decay according to their distance from the latest date. If every game is on the same date, <em>oldestDate</em> = 0, so decayRate = 1 and every timeDecay = 1.</p>
           </div>
           <div class="border-t border-slate-800 pt-3">
             <h4 class="font-semibold text-sm text-amber-400 mb-1">3. Path Score Ratings (arithmetic mean, default)</h4>
@@ -504,6 +522,26 @@
     return Math.floor(Date.UTC(p.y, p.m - 1, p.d) / MS_PER_DAY);
   }
 
+  function dayNumberToISO(day) {
+    var dt = new Date(day * MS_PER_DAY);
+    return dt.getUTCFullYear() + '-' + pad2(dt.getUTCMonth() + 1) + '-' + pad2(dt.getUTCDate());
+  }
+
+  function latestGameDay(gamesList) {
+    var latest = null;
+    (gamesList || []).forEach(function (g) {
+      var parsed = normalizeDate(g.date);
+      if (!parsed.ok) return;
+      if (latest === null || parsed.day > latest) latest = parsed.day;
+    });
+    return latest;
+  }
+
+  function latestGameDate(gamesList) {
+    var latest = latestGameDay(gamesList);
+    return latest === null ? null : dayNumberToISO(latest);
+  }
+
   function normalizeScore(raw) {
     var text = String(raw == null ? '' : raw).trim();
     if (!/^\+?\d+(\.\d+)?$/.test(text)) return { ok: false, error: 'score "' + text + '" is not a non-negative number' };
@@ -521,10 +559,15 @@
     return { ok: true, value: ws.value - ls.value, winnerScore: ws.value, loserScore: ls.value };
   }
 
-  /* Today-anchored decay: every game ages by whole days from today. The oldest
-     game defines the rate so it lands on the 60% floor; newer games decay toward it. */
+  /* Latest-game-anchored decay: the most recent game date is day 0 (multiplier 1).
+     The oldest game defines the rate so it lands on the 60% floor. */
   function computeTimeDecay(gamesList, referenceDay) {
-    var refDay = (typeof referenceDay === 'number' && isFinite(referenceDay)) ? referenceDay : todayDayNumber();
+    var refDay;
+    if (typeof referenceDay === 'number' && isFinite(referenceDay)) refDay = referenceDay;
+    else {
+      var latest = latestGameDay(gamesList);
+      refDay = latest === null ? todayDayNumber() : latest;
+    }
     var entries = [];
     var oldestDate = 0;
     (gamesList || []).forEach(function (g) {
@@ -833,8 +876,8 @@
     if (typeof opts.referenceDay === 'number' && isFinite(opts.referenceDay)) referenceDay = opts.referenceDay;
     else if (opts.referenceDate) {
       var refDate = normalizeDate(opts.referenceDate);
-      referenceDay = refDate.ok ? refDate.day : todayDayNumber();
-    } else referenceDay = todayDayNumber();
+      if (refDate.ok) referenceDay = refDate.day;
+    }
     var decay = computeTimeDecay(games, referenceDay);
     var edges = buildEdges(games, k, decay);
     var tiers = computeTierLevels(teams, edges);
@@ -845,6 +888,7 @@
       k: k,
       timeDecay: {
         referenceDay: decay.referenceDay,
+        referenceDate: dayNumberToISO(decay.referenceDay),
         oldestDate: decay.oldestDate,
         decayRate: decay.decayRate,
         floor: decay.floor
@@ -1131,6 +1175,8 @@
     computeMov: computeMov,
     todayISO: todayISO,
     todayDayNumber: todayDayNumber,
+    dayNumberToISO: dayNumberToISO,
+    latestGameDate: latestGameDate,
     computeTimeDecay: computeTimeDecay,
     getKFactor: getKFactor,
     attenuateMOV: attenuateMOV,
@@ -1207,6 +1253,12 @@
   });
 
   function $(id) { return document.getElementById(id); }
+
+  function setDefaultDate() {
+    var dateInput = $('date-input');
+    if (!dateInput) return;
+    dateInput.value = C.latestGameDate(games) || C.todayISO();
+  }
 
   function showNotification(message, type) {
     var container = $('toast-container');
@@ -1397,10 +1449,10 @@
     var meta = analysis.ratingMeta || { model: 'path' };
     var bits = [];
     if (meta.model === 'path') {
-      bits.push('Model: Path Score (arithmetic mean, summed)');
+      bits.push('Model: Path Score');
+      bits.push(analysis.edges.length + (analysis.edges.length === 1 ? ' game' : ' games'));
       bits.push('γ ' + (isFinite(meta.gamma) ? meta.gamma.toFixed(2) : '—') + (meta.gammaAuto ? ' auto' : ' manual'));
       bits.push('k ' + formatK(analysis.k));
-      bits.push(analysis.edges.length + (analysis.edges.length === 1 ? ' game' : ' games'));
       var gammaInput = $('param-gamma');
       if (gammaInput && meta.gammaAuto) gammaInput.placeholder = 'auto ' + meta.gamma.toFixed(2);
     } else {
@@ -1411,7 +1463,7 @@
     }
     var decay = analysis.timeDecay;
     if (decay && analysis.edges.length > 0) {
-      bits.push('time decay r ' + decay.decayRate.toFixed(5) + '/day, floor ' + decay.floor.toFixed(2) + ' (oldest ' + decay.oldestDate + 'd)');
+      bits.push('time decay ' + decay.decayRate.toFixed(5) + '/day, floor ' + decay.floor.toFixed(2) + ' (oldest ' + decay.oldestDate + 'd; ref ' + (decay.referenceDate || '—') + ')');
     }
     if (meta.fallback) bits.push('model solve failed — showing Path Score');
     caption.textContent = bits.join(' · ') + ' — click a row to highlight its lineage.';
@@ -1939,6 +1991,7 @@
       games = games.concat(result.games);
     }
     selectedNodeId = null;
+    setDefaultDate();
     updateApp({ reseed: true, refit: true });
     closeCSVModal();
 
@@ -2071,6 +2124,7 @@
             loser: g.loser, loserScore: g.loserScore, mov: g.mov
           };
         });
+        setDefaultDate();
         teamForms = new Map();
         previousRanks = {};
         lastCalculatedRanks = {};
@@ -2083,6 +2137,7 @@
       clear.addEventListener('click', function () {
         if (games.length && !window.confirm('Remove all recorded matches?')) return;
         games = [];
+        setDefaultDate();
         teamForms = new Map();
         previousRanks = {};
         lastCalculatedRanks = {};
@@ -2160,8 +2215,7 @@
         loser: g.loser, loserScore: g.loserScore, mov: g.mov
       };
     });
-    var dateInput = $('date-input');
-    if (dateInput) dateInput.value = C.todayISO();
+    setDefaultDate();
     buildTeamForms();
     updateLayoutButtons();
     updateModelButtons();
