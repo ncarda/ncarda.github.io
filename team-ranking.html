@@ -130,20 +130,32 @@
           <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl flex flex-col h-[550px]">
             <h3 class="text-sm font-bold text-slate-100 mb-4 flex items-center gap-2 border-b border-slate-800 pb-3"><i class="fa-solid fa-plus-circle text-brand-400"></i> Add Match Result</h3>
             <form class="space-y-4" id="game-form" name="game-form">
-              <div class="grid grid-cols-2 gap-3">
-                <div>
-                  <label class="block text-xs font-medium text-slate-400 mb-1">Winner Team</label> <input class="w-full bg-slate-950 border border-slate-800 focus:border-brand-500 rounded-lg px-3 py-2 text-xs text-slate-100 placeholder-slate-600 outline-none transition" id="winner-input" list="teams-list" placeholder="e.g., Crimson" required="" type="text">
-                </div>
-                <div>
-                  <label class="block text-xs font-medium text-slate-400 mb-1">Loser Team</label> <input class="w-full bg-slate-950 border border-slate-800 focus:border-brand-500 rounded-lg px-3 py-2 text-xs text-slate-100 placeholder-slate-600 outline-none transition" id="loser-input" list="teams-list" placeholder="e.g., Eagles" required="" type="text">
-                </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-400 mb-1" for="date-input">Date</label>
+                <input class="w-full bg-slate-950 border border-slate-800 focus:border-brand-500 rounded-lg px-3 py-2 text-xs text-slate-100 outline-none transition" id="date-input" required="" type="date">
               </div><datalist id="teams-list">
               </datalist>
-              <div class="grid grid-cols-2 gap-3 items-end">
+              <div class="grid grid-cols-3 gap-3">
+                <div class="col-span-2">
+                  <label class="block text-xs font-medium text-slate-400 mb-1" for="winner-input">Winner Team</label>
+                  <input class="w-full bg-slate-950 border border-slate-800 focus:border-brand-500 rounded-lg px-3 py-2 text-xs text-slate-100 placeholder-slate-600 outline-none transition" id="winner-input" list="teams-list" placeholder="e.g., Crimson" required="" type="text">
+                </div>
                 <div>
-                  <label class="block text-xs font-medium text-slate-400 mb-1">Margin of Victory (MOV)</label> <input class="w-full bg-slate-950 border border-slate-800 focus:border-brand-500 rounded-lg px-3 py-2 text-xs text-slate-100 outline-none transition" id="mov-input" max="200" min="1" step="any" required="" type="number" value="7">
-                </div><button class="w-full bg-brand-600 hover:bg-brand-500 text-white font-medium py-2 px-4 rounded-lg text-xs shadow-lg shadow-brand-600/30 transition flex items-center justify-center gap-2" type="submit"><i class="fa-solid fa-plus"></i> Record Game</button>
+                  <label class="block text-xs font-medium text-slate-400 mb-1" for="winner-score-input">Winner Score</label>
+                  <input class="w-full bg-slate-950 border border-slate-800 focus:border-brand-500 rounded-lg px-3 py-2 text-xs text-slate-100 outline-none transition" id="winner-score-input" min="0" required="" step="any" type="number" value="24">
+                </div>
               </div>
+              <div class="grid grid-cols-3 gap-3">
+                <div class="col-span-2">
+                  <label class="block text-xs font-medium text-slate-400 mb-1" for="loser-input">Loser Team</label>
+                  <input class="w-full bg-slate-950 border border-slate-800 focus:border-brand-500 rounded-lg px-3 py-2 text-xs text-slate-100 placeholder-slate-600 outline-none transition" id="loser-input" list="teams-list" placeholder="e.g., Eagles" required="" type="text">
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-400 mb-1" for="loser-score-input">Loser Score</label>
+                  <input class="w-full bg-slate-950 border border-slate-800 focus:border-brand-500 rounded-lg px-3 py-2 text-xs text-slate-100 outline-none transition" id="loser-score-input" min="0" required="" step="any" type="number" value="17">
+                </div>
+              </div>
+              <button class="w-full bg-brand-600 hover:bg-brand-500 text-white font-medium py-2 px-4 rounded-lg text-xs shadow-lg shadow-brand-600/30 transition flex items-center justify-center gap-2" type="submit"><i class="fa-solid fa-plus"></i> Record Game</button>
             </form>
 
             <!-- Preset Dataset Buttons -->
@@ -158,13 +170,17 @@
             <div class="flex items-center justify-between mb-3 border-b border-slate-800 pb-3 shrink-0">
               <h3 class="text-sm font-bold text-slate-100 flex items-center gap-2"><i class="fa-solid fa-list-ol text-brand-400"></i> Match History (<span id="game-count">0</span>)</h3><button class="text-[11px] font-medium text-emerald-400 hover:text-emerald-300 flex items-center gap-1 bg-emerald-950/40 hover:bg-emerald-900/50 border border-emerald-800/50 px-2.5 py-1 rounded transition" id="btn-export-csv"><i class="fa-solid fa-download"></i> Export CSV</button>
             </div>
-            <div class="flex-1 min-h-0 overflow-y-auto border border-slate-800 rounded-lg bg-slate-950">
-              <table class="w-full text-left text-xs text-slate-300">
+            <div class="flex-1 min-h-0 overflow-auto border border-slate-800 rounded-lg bg-slate-950">
+              <table class="w-full text-left text-xs text-slate-300 min-w-[680px]">
                 <thead class="bg-slate-900 text-slate-400 text-[10px] uppercase font-semibold border-b border-slate-800 sticky top-0">
                   <tr>
+                    <th class="py-2 px-3">Date</th>
                     <th class="py-2 px-3">Winner</th>
                     <th class="py-2 px-3">Loser</th>
+                    <th class="py-2 px-3 text-center">Winner Score</th>
+                    <th class="py-2 px-3 text-center">Loser Score</th>
                     <th class="py-2 px-3 text-center">MOV</th>
+                    <th class="py-2 px-3 text-center">Attenuated MOV</th>
                     <th class="py-2 px-2 text-right">Action</th>
                   </tr>
                 </thead>
@@ -269,16 +285,26 @@
         <div class="p-6 overflow-y-auto space-y-5 text-slate-300 text-xs leading-relaxed">
           <div>
             <h4 class="font-semibold text-sm text-brand-400 mb-1">1. The Matchup Graph</h4>
-            <p class="text-slate-400">Every team is a vertex and every recorded game is a directed edge pointing from winner to loser, weighted by its attenuated margin of victory. Multiple games between the same pair appear as parallel arcs, and each game is kept. Results often form cycles — Team A beats B, B beats C, and C beats A — and those cycles are deliberately preserved: no game is discarded, so every win and loss counts in both rating models. The graph displays the loops directly rather than hiding or breaking them.</p>
+            <p class="text-slate-400">Every team is a vertex and every recorded game is a directed edge pointing from winner to loser, weighted by its attenuated margin of victory. Each result is entered as a date, winner team, winner score, loser team and loser score; MOV is calculated as winner score minus loser score. Multiple games between the same pair appear as parallel arcs, and each game is kept. Results often form cycles — Team A beats B, B beats C, and C beats A — and those cycles are deliberately preserved: no game is discarded, so every win and loss counts in both rating models. The graph displays the loops directly rather than hiding or breaking them.</p>
           </div>
           <div class="border-t border-slate-800 pt-3">
-            <h4 class="font-semibold text-sm text-emerald-400 mb-2">2. Attenuated Margin of Victory</h4>
-            <p class="text-slate-400 mb-2">Raw margins are compressed with a saturating curve so a blowout matters more than a narrow win but cannot overwhelm the ratings:</p>
+            <h4 class="font-semibold text-sm text-emerald-400 mb-2">2. Attenuated Margin of Victory &amp; Time Decay</h4>
+            <p class="text-slate-400 mb-2">MOV is calculated from the entered scores, then compressed with a saturating curve so a blowout matters more than a narrow win but cannot overwhelm the ratings:</p>
             <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 font-mono text-[11px] text-emerald-300 space-y-1 mb-2">
+              <div>MOV = WinnerScore &minus; LoserScore</div>
               <div>w = k &times; tanh(MOV / k)</div>
               <div>k = p95 / atanh(0.95)</div>
             </div>
-            <p class="text-slate-500">where <em>p95</em> is the interpolated 95th-percentile MOV of the dataset, atanh(0.95) &asymp; 1.8318, and tanh(1.8318) = 0.95 &mdash; so the 95th-percentile margin maps to 95% of the cap. <em>k</em> is recomputed whenever the match list changes.</p>
+            <p class="text-slate-400 mb-2">where <em>p95</em> is the interpolated 95th-percentile MOV of the dataset, atanh(0.95) &asymp; 1.8318, and tanh(1.8318) = 0.95 &mdash; so the 95th-percentile margin maps to 95% of the cap. <em>k</em> is recomputed whenever the match list changes.</p>
+            <p class="text-slate-400 mb-2">The saturated weight is then multiplied by a time-decay factor anchored to today so recent results carry more weight than old ones:</p>
+            <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 font-mono text-[11px] text-emerald-300 space-y-1 mb-2">
+              <div>days = max(0, today &minus; game date)</div>
+              <div>oldestDate = today &minus; oldest game date (maximum days)</div>
+              <div>decayRate = 0.60<sup>1 / oldestDate</sup></div>
+              <div>timeDecay = max(decayRate<sup>days</sup>, 0.60)</div>
+              <div>attenuated MOV = w &times; timeDecay</div>
+            </div>
+            <p class="text-slate-500">The oldest game in the dataset sits at the 60% floor, and newer games decay toward that floor as time passes. If every game is on the same date, <em>oldestDate</em> = 0, so decayRate = 1 and every timeDecay = 1. Future-dated games are clamped to 0 days and receive decay 1.</p>
           </div>
           <div class="border-t border-slate-800 pt-3">
             <h4 class="font-semibold text-sm text-amber-400 mb-1">3. Path Score Ratings (arithmetic mean, default)</h4>
@@ -296,7 +322,7 @@
           </div>
           <div class="border-t border-slate-800 pt-3">
             <h4 class="font-semibold text-sm text-indigo-400 mb-1">4. Massey Rating Model</h4>
-            <p class="text-slate-400 mb-2"><strong class="text-slate-200">Massey</strong> solves the least-squares system <em>M r = p</em> over all games: each game adds <em>+1</em> to the diagonal of both teams, <em>&minus;1</em> to their off-diagonals, and <em>&plusmn;</em>attenuated MOV to <em>p</em> (positive for the winner, negative for the loser). A small ridge term (&lambda; = 0.001) keeps disconnected components solvable, and Gaussian elimination with partial pivoting yields ratings in attenuated-MOV units relative to an average team. Like Path Score, Massey uses every game and handles cycles without modification.</p>
+            <p class="text-slate-400 mb-2"><strong class="text-slate-200">Massey</strong> solves the least-squares system <em>M r = p</em> over all games: each game adds <em>+1</em> to the diagonal of both teams, <em>&minus;1</em> to their off-diagonals, and <em>&plusmn;</em>attenuated MOV (after time decay) to <em>p</em> (positive for the winner, negative for the loser). A small ridge term (&lambda; = 0.001) keeps disconnected components solvable, and Gaussian elimination with partial pivoting yields ratings in attenuated-MOV units relative to an average team. Like Path Score, Massey uses every game and handles cycles without modification.</p>
           </div>
           <div class="border-t border-slate-800 pt-3">
             <h4 class="font-semibold text-sm text-brand-400 mb-1">5. Raw Scores &amp; Standardized Z-Scores</h4>
@@ -313,12 +339,12 @@
           <div class="border-t border-slate-800 pt-3">
             <h4 class="font-semibold text-sm text-indigo-400 mb-2">6. Reading the Graph &amp; Controls</h4>
             <ul class="list-disc list-inside space-y-1 text-slate-400">
-              <li><strong class="text-slate-200">Arcs:</strong> each arrow points from winner to loser; hover for MOV, attenuated weight and a parallel-game count. Arcs between teams in the same tier (loops and repeated matchups) are drawn curved so they stay readable.</li>
+              <li><strong class="text-slate-200">Arcs:</strong> each arrow points from winner to loser; hover for date, scores, MOV, saturation weight, time-decay factor, final attenuated MOV and a parallel-game count. Arcs between teams in the same tier (loops and repeated matchups) are drawn curved so they stay readable.</li>
               <li><strong class="text-slate-200">Nodes:</strong> gold marks #1, green marks strongly positive z-scores, slate marks strongly negative ones; hover shows the active model's rating, z-score and record.</li>
               <li><strong class="text-slate-200">Highlighting:</strong> click a node (or a row in Ratings &amp; Rankings) to highlight its lineage — upstream teams that beat it in orange, downstream teams it beat in green, with unrelated nodes and arcs dimmed. Direct outgoing arcs from the selected team are colored green and direct incoming arcs orange; further lineage arcs keep the default blue. Click it again, double-click the canvas, or click the row again to clear. Selecting a node animates the view to focus it; clearing the selection leaves the current zoom and pan untouched.</li>
               <li><strong class="text-slate-200">Tiered layout:</strong> teams are arranged in rows by dependency depth. Teams that can all reach each other through results (a strongly connected group) share one tier, so cyclic groups appear as a row of connected nodes instead of overlapping. <strong class="text-slate-200">Circular layout</strong> (default) places the same teams around a circle.</li>
               <li><strong class="text-slate-200">View controls:</strong> drag nodes to reposition; drag the background to pan; scroll or pinch to zoom. Center View refits the whole graph, and Reset Layout restores the deterministic seed positions.</li>
-              <li><strong class="text-slate-200">Data:</strong> Add Match Result appends a game; Match History lists, deletes and exports games as CSV; Import Matches reads CSV rows (Winner, Loser, MOV) in append or replace mode.</li>
+              <li><strong class="text-slate-200">Data:</strong> Add Match Result appends a game from date, winner team, winner score, loser team and loser score; Match History lists date, teams, scores, MOV and time-decayed attenuated MOV, and supports deletion and CSV export; Import Matches and Export CSV both use the format Date, Winner, WinnerScore, Loser, LoserScore in append or replace mode.</li>
             </ul>
           </div>
         </div>
@@ -333,7 +359,7 @@
           <div>
             <label class="block font-semibold text-slate-200 mb-1">Option 1: Drag & Drop CSV File</label>
             <div class="border-2 border-dashed border-slate-700 hover:border-emerald-500/50 bg-slate-950/60 rounded-xl p-5 text-center cursor-pointer transition flex flex-col items-center justify-center gap-2" id="csv-dropzone">
-              <i class="fa-solid fa-cloud-arrow-up text-2xl text-emerald-400"></i> <span class="text-slate-300 font-medium">Click to browse or drop CSV file here</span> <span class="text-[11px] text-slate-500">Format: Winner, Loser, Margin of Victory</span> <input accept=".csv,.txt" class="hidden" id="csv-file-input" type="file">
+              <i class="fa-solid fa-cloud-arrow-up text-2xl text-emerald-400"></i> <span class="text-slate-300 font-medium">Click to browse or drop CSV file here</span> <span class="text-[11px] text-slate-500">Format: Date, Winner, WinnerScore, Loser, LoserScore</span> <input accept=".csv,.txt" class="hidden" id="csv-file-input" type="file">
             </div>
           </div>
           <div class="relative flex py-1 items-center">
@@ -342,10 +368,10 @@
           </div>
           <div>
             <label class="block font-semibold text-slate-200 mb-1">Option 2: Paste CSV Text</label>
-            <textarea class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-lg p-3 text-xs font-mono text-slate-100 placeholder-slate-600 outline-none transition" id="csv-paste-input" placeholder="Winner, Loser, MOV
-Georgia, Texas, 15
-Texas, Alabama, 3
-Alabama, Georgia, 7" rows="4"></textarea>
+            <textarea class="w-full bg-slate-950 border border-slate-800 focus:border-emerald-500 rounded-lg p-3 text-xs font-mono text-slate-100 placeholder-slate-600 outline-none transition" id="csv-paste-input" placeholder="Date, Winner, WinnerScore, Loser, LoserScore
+2026-09-06, Georgia, 34, Texas, 19
+2026-09-13, Texas, 27, Alabama, 24
+2026-09-20, Alabama, 31, Georgia, 24" rows="5"></textarea>
           </div><!-- Import Mode Settings -->
           <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 flex items-center justify-between">
             <span class="font-medium text-slate-300">Import Mode:</span>
@@ -373,6 +399,8 @@ Alabama, Georgia, 7" rows="4"></textarea>
   var K_ANCHOR = Math.atanh(K_SATURATION);
   var K_EPS = 1e-9;
   var K_DEFAULT = 1;
+  var TIME_DECAY_FLOOR = 0.60;
+  var MS_PER_DAY = 86400000;
 
   var MODELS = {
     path: { label: 'Path Score' },
@@ -430,6 +458,93 @@ Alabama, Georgia, 7" rows="4"></textarea>
     var m = Number(mov);
     if (!isFinite(m) || m <= 0) return 0;
     return kk * Math.tanh(m / kk);
+  }
+
+  /* ---------- dates, scores & time decay ---------- */
+
+  function pad2(value) { return value < 10 ? '0' + value : String(value); }
+
+  function isCalendarDate(y, m, d) {
+    if (!(y >= 1000 && y <= 9999) || !(m >= 1 && m <= 12) || !(d >= 1 && d <= 31)) return false;
+    var dt = new Date(Date.UTC(y, m - 1, d));
+    return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+  }
+
+  /* Returns { ok, iso, day } where day is a timezone-free UTC day number.
+     Accepts ISO YYYY-MM-DD / YYYY/MM/DD and US M/D/YYYY. */
+  function normalizeDate(raw) {
+    var text = String(raw == null ? '' : raw).trim();
+    if (!text) return { ok: false, error: 'date is empty' };
+    var y, m, d;
+    var iso = /^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})$/.exec(text);
+    var us = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text);
+    if (iso) { y = Number(iso[1]); m = Number(iso[2]); d = Number(iso[3]); }
+    else if (us) { y = Number(us[3]); m = Number(us[1]); d = Number(us[2]); }
+    else return { ok: false, error: 'date "' + text + '" is not in YYYY-MM-DD or M/D/YYYY format' };
+    if (!isCalendarDate(y, m, d)) return { ok: false, error: 'date "' + text + '" is not a valid calendar date' };
+    return {
+      ok: true,
+      iso: y + '-' + pad2(m) + '-' + pad2(d),
+      day: Math.floor(Date.UTC(y, m - 1, d) / MS_PER_DAY)
+    };
+  }
+
+  function todayParts() {
+    var now = new Date();
+    return { y: now.getFullYear(), m: now.getMonth() + 1, d: now.getDate() };
+  }
+
+  function todayISO() {
+    var p = todayParts();
+    return p.y + '-' + pad2(p.m) + '-' + pad2(p.d);
+  }
+
+  function todayDayNumber() {
+    var p = todayParts();
+    return Math.floor(Date.UTC(p.y, p.m - 1, p.d) / MS_PER_DAY);
+  }
+
+  function normalizeScore(raw) {
+    var text = String(raw == null ? '' : raw).trim();
+    if (!/^\+?\d+(\.\d+)?$/.test(text)) return { ok: false, error: 'score "' + text + '" is not a non-negative number' };
+    var value = Number(text);
+    if (!isFinite(value) || value < 0) return { ok: false, error: 'score must be zero or greater (got "' + text + '")' };
+    return { ok: true, value: value };
+  }
+
+  function computeMov(winnerScore, loserScore) {
+    var ws = normalizeScore(winnerScore);
+    if (!ws.ok) return { ok: false, error: 'winner score: ' + ws.error };
+    var ls = normalizeScore(loserScore);
+    if (!ls.ok) return { ok: false, error: 'loser score: ' + ls.error };
+    if (!(ws.value > ls.value)) return { ok: false, error: 'winner score must be greater than loser score' };
+    return { ok: true, value: ws.value - ls.value, winnerScore: ws.value, loserScore: ls.value };
+  }
+
+  /* Today-anchored decay: every game ages by whole days from today. The oldest
+     game defines the rate so it lands on the 60% floor; newer games decay toward it. */
+  function computeTimeDecay(gamesList, referenceDay) {
+    var refDay = (typeof referenceDay === 'number' && isFinite(referenceDay)) ? referenceDay : todayDayNumber();
+    var entries = [];
+    var oldestDate = 0;
+    (gamesList || []).forEach(function (g) {
+      var parsed = normalizeDate(g.date);
+      var day = parsed.ok ? parsed.day : refDay;
+      var days = Math.max(0, refDay - day);
+      if (days > oldestDate) oldestDate = days;
+      entries.push({ days: days, timeDecay: 1 });
+    });
+    var decayRate = oldestDate > 0 ? Math.pow(TIME_DECAY_FLOOR, 1 / oldestDate) : 1;
+    entries.forEach(function (entry) {
+      entry.timeDecay = Math.max(Math.pow(decayRate, entry.days), TIME_DECAY_FLOOR);
+    });
+    return {
+      referenceDay: refDay,
+      oldestDate: oldestDate,
+      decayRate: decayRate,
+      floor: TIME_DECAY_FLOOR,
+      entries: entries
+    };
   }
 
   /* ---------- team identity (case-insensitive, first spelling wins) ---------- */
@@ -516,7 +631,9 @@ Alabama, Georgia, 7" rows="4"></textarea>
     return (opts.bom === false ? '' : '\uFEFF') + lines.join('\r\n') + '\r\n';
   }
 
-  /* Convert parsed CSV rows into games. Header detected by "third column is not a number". */
+  /* Convert parsed CSV rows into games.
+     Expected columns: Date, Winner, WinnerScore, Loser, LoserScore.
+     A first-row header is skipped when it looks like column labels. */
   function parseGameRows(parsed, options) {
     var opts = options || {};
     var makeId = opts.makeId || createId;
@@ -528,28 +645,47 @@ Alabama, Georgia, 7" rows="4"></textarea>
     var seen = new Set();
     var headerSkipped = false;
 
+    function looksLikeHeader(cells) {
+      var joined = cells.join(' ').toLowerCase();
+      return joined.indexOf('date') !== -1 && joined.indexOf('winner') !== -1 && joined.indexOf('loser') !== -1;
+    }
+
     (parsed.rows || []).forEach(function (row, index) {
       var cells = row.cells.map(function (c) { return String(c).trim(); });
       if (cells.every(function (c) { return c === ''; })) return;
-      var mov = normalizeMov(cells[2]);
-      if (!headerSkipped && index === 0 && cells.length >= 3 && !mov.ok) { headerSkipped = true; return; }
-      if (cells.length < 3) {
+      if (!headerSkipped && index === 0 && looksLikeHeader(cells)) { headerSkipped = true; return; }
+      if (cells.length < 5) {
         skipped++;
-        errors.push({ line: row.line, message: 'expected 3 columns (winner, loser, margin) but found ' + cells.length });
+        errors.push({ line: row.line, message: 'expected 5 columns (date, winner, winner score, loser, loser score) but found ' + cells.length });
         return;
       }
-      var w = resolveTeam(cells[0], forms);
-      var l = resolveTeam(cells[1], forms);
+      var date = normalizeDate(cells[0]);
+      var w = resolveTeam(cells[1], forms);
+      var l = resolveTeam(cells[3], forms);
+      var ws = normalizeScore(cells[2]);
+      var ls = normalizeScore(cells[4]);
+      if (!date.ok) { skipped++; errors.push({ line: row.line, message: date.error }); return; }
       if (!w.ok) { skipped++; errors.push({ line: row.line, message: 'winner: ' + w.error }); return; }
       if (!l.ok) { skipped++; errors.push({ line: row.line, message: 'loser: ' + l.error }); return; }
+      if (!ws.ok) { skipped++; errors.push({ line: row.line, message: 'winner score: ' + ws.error }); return; }
+      if (!ls.ok) { skipped++; errors.push({ line: row.line, message: 'loser score: ' + ls.error }); return; }
       if (w.key === l.key) { skipped++; errors.push({ line: row.line, message: '"' + w.name + '" cannot beat itself' }); return; }
-      if (!mov.ok) { skipped++; errors.push({ line: row.line, message: mov.error }); return; }
+      if (!(ws.value > ls.value)) { skipped++; errors.push({ line: row.line, message: 'winner score must be greater than loser score' }); return; }
       var canonicalW = registerTeam(w.name, forms);
       var canonicalL = registerTeam(l.name, forms);
-      var dupKey = w.key + '|' + l.key + '|' + mov.value;
+      var movValue = ws.value - ls.value;
+      var dupKey = date.iso + '|' + w.key + '|' + l.key + '|' + ws.value + '|' + ls.value;
       if (seen.has(dupKey)) duplicates++;
       seen.add(dupKey);
-      games.push({ id: makeId(), winner: canonicalW, loser: canonicalL, mov: mov.value });
+      games.push({
+        id: makeId(),
+        date: date.iso,
+        winner: canonicalW,
+        winnerScore: ws.value,
+        loser: canonicalL,
+        loserScore: ls.value,
+        mov: movValue
+      });
     });
 
     return { games: games, errors: errors, skipped: skipped, duplicates: duplicates };
@@ -557,14 +693,23 @@ Alabama, Georgia, 7" rows="4"></textarea>
 
   /* ---------- graph construction & layout tiers ---------- */
 
-  function buildEdges(games, k) {
-    return (games || []).map(function (g) {
+  function buildEdges(games, k, timeDecay) {
+    var decay = timeDecay || computeTimeDecay(games);
+    return (games || []).map(function (g, index) {
+      var entry = decay.entries[index] || { days: 0, timeDecay: 1 };
+      var saturated = attenuateMOV(g.mov, k);
       return {
         id: g.id,
+        date: g.date,
         winner: g.winner,
+        winnerScore: g.winnerScore,
         loser: g.loser,
+        loserScore: g.loserScore,
         mov: g.mov,
-        attenuatedMov: attenuateMOV(g.mov, k)
+        baseAttenuatedMov: saturated,
+        timeDecay: entry.timeDecay,
+        days: entry.days,
+        attenuatedMov: saturated * entry.timeDecay
       };
     });
   }
@@ -676,16 +821,35 @@ Alabama, Georgia, 7" rows="4"></textarea>
     return levels;
   }
 
-  /* Full pipeline: games -> teams -> attenuated edges -> layout tiers. Every game is kept. */
-  function buildAnalysis(rawGames) {
+  /* Full pipeline: games -> teams -> time-decayed attenuated edges -> layout tiers. Every game is kept. */
+  function buildAnalysis(rawGames, options) {
+    var opts = options || {};
     var games = rawGames || [];
     var teamSet = new Set();
     games.forEach(function (g) { teamSet.add(g.winner); teamSet.add(g.loser); });
     var teams = Array.from(teamSet).sort(compareNames);
     var k = getKFactor(games);
-    var edges = buildEdges(games, k);
+    var referenceDay;
+    if (typeof opts.referenceDay === 'number' && isFinite(opts.referenceDay)) referenceDay = opts.referenceDay;
+    else if (opts.referenceDate) {
+      var refDate = normalizeDate(opts.referenceDate);
+      referenceDay = refDate.ok ? refDate.day : todayDayNumber();
+    } else referenceDay = todayDayNumber();
+    var decay = computeTimeDecay(games, referenceDay);
+    var edges = buildEdges(games, k, decay);
     var tiers = computeTierLevels(teams, edges);
-    return { teams: teams, edges: edges, tiers: tiers, k: k };
+    return {
+      teams: teams,
+      edges: edges,
+      tiers: tiers,
+      k: k,
+      timeDecay: {
+        referenceDay: decay.referenceDay,
+        oldestDate: decay.oldestDate,
+        decayRate: decay.decayRate,
+        floor: decay.floor
+      }
+    };
   }
 
   /* ---------- Path Score model ---------- */
@@ -777,7 +941,7 @@ Alabama, Georgia, 7" rows="4"></textarea>
 
   /* ---------- Massey model ---------- */
 
-  function computeMassey(teams, games, k, lambda) {
+  function computeMassey(teams, edges, lambda) {
     var n = teams.length;
     if (n === 0) return new Map();
     var index = new Map();
@@ -786,11 +950,12 @@ Alabama, Georgia, 7" rows="4"></textarea>
     for (var r = 0; r < n; r++) M.push(new Float64Array(n));
     var p = new Float64Array(n);
 
-    (games || []).forEach(function (g) {
-      var i = index.get(g.winner);
-      var j = index.get(g.loser);
+    (edges || []).forEach(function (e) {
+      var i = index.get(e.winner);
+      var j = index.get(e.loser);
       if (i === undefined || j === undefined || i === j) return;
-      var m = attenuateMOV(g.mov, k);
+      var m = Number(e.attenuatedMov);
+      if (!isFinite(m)) m = 0;
       M[i][i] += 1;
       M[j][j] += 1;
       M[i][j] -= 1;
@@ -888,7 +1053,8 @@ Alabama, Georgia, 7" rows="4"></textarea>
       model: MODELS[model] ? model : 'path',
       requested: MODELS[model] ? model : 'path',
       k: analysis.k,
-      games: games.length
+      games: games.length,
+      timeDecay: analysis.timeDecay || null
     };
 
     teams.forEach(function (t) {
@@ -905,7 +1071,7 @@ Alabama, Georgia, 7" rows="4"></textarea>
     });
 
     if (meta.model === 'massey') {
-      var masseyRatings = computeMassey(teams, games, analysis.k, p.lambda);
+      var masseyRatings = computeMassey(teams, analysis.edges, p.lambda);
       if (!masseyRatings || masseyRatings.size === 0) {
         meta.model = 'path';
         meta.fallback = true;
@@ -953,12 +1119,19 @@ Alabama, Georgia, 7" rows="4"></textarea>
 
   global.RankingCore = {
     MOV_MAX: MOV_MAX,
+    TIME_DECAY_FLOOR: TIME_DECAY_FLOOR,
     MODELS: MODELS,
     clamp: clamp,
     compareNames: compareNames,
     createId: createId,
     esc: esc,
     normalizeMov: normalizeMov,
+    normalizeDate: normalizeDate,
+    normalizeScore: normalizeScore,
+    computeMov: computeMov,
+    todayISO: todayISO,
+    todayDayNumber: todayDayNumber,
+    computeTimeDecay: computeTimeDecay,
     getKFactor: getKFactor,
     attenuateMOV: attenuateMOV,
     teamKey: teamKey,
@@ -1002,19 +1175,35 @@ Alabama, Georgia, 7" rows="4"></textarea>
   var currentGraphAnalysis = null;
   var lastGraphTeamsKey = null;
 
-  /* 2012 NFC North v AFC South sample (winner, loser, margin). */
+  /* 2012 NFC North v AFC South sample (date, winner, winnerScore, loser, loserScore). */
   var PRESET_ROWS = [
-    ['Chicago', 'Indianapolis', 20], ['Minnesota', 'Jacksonville', 3],
-    ['Indianapolis', 'Minnesota', 3], ['Tennessee', 'Detroit', 3],
-    ['Indianapolis', 'Green Bay', 3], ['Chicago', 'Jacksonville', 38],
-    ['Minnesota', 'Tennessee', 23], ['Green Bay', 'Houston', 18],
-    ['Green Bay', 'Jacksonville', 9], ['Chicago', 'Tennessee', 31],
-    ['Detroit', 'Jacksonville', 17], ['Houston', 'Chicago', 7],
-    ['Houston', 'Detroit', 3], ['Indianapolis', 'Detroit', 2],
-    ['Minnesota', 'Houston', 17], ['Green Bay', 'Tennessee', 48]
+    ['2012-09-09', 'Chicago', 41, 'Indianapolis', 21],
+    ['2012-09-09', 'Minnesota', 26, 'Jacksonville', 23],
+    ['2012-09-16', 'Indianapolis', 23, 'Minnesota', 20],
+    ['2012-09-23', 'Tennessee', 44, 'Detroit', 41],
+    ['2012-10-07', 'Indianapolis', 30, 'Green Bay', 27],
+    ['2012-10-07', 'Chicago', 41, 'Jacksonville', 3],
+    ['2012-10-07', 'Minnesota', 30, 'Tennessee', 7],
+    ['2012-10-14', 'Green Bay', 42, 'Houston', 24],
+    ['2012-10-28', 'Green Bay', 24, 'Jacksonville', 15],
+    ['2012-11-04', 'Chicago', 51, 'Tennessee', 20],
+    ['2012-11-04', 'Detroit', 31, 'Jacksonville', 14],
+    ['2012-11-11', 'Houston', 13, 'Chicago', 6],
+    ['2012-11-22', 'Houston', 34, 'Detroit', 31],
+    ['2012-12-02', 'Indianapolis', 35, 'Detroit', 33],
+    ['2012-12-23', 'Minnesota', 23, 'Houston', 6],
+    ['2012-12-23', 'Green Bay', 55, 'Tennessee', 7]
   ];
   var PRESET_DEMO = PRESET_ROWS.map(function (row, index) {
-    return { id: 'preset-' + (index + 1), winner: row[0], loser: row[1], mov: row[2] };
+    return {
+      id: 'preset-' + (index + 1),
+      date: row[0],
+      winner: row[1],
+      winnerScore: row[2],
+      loser: row[3],
+      loserScore: row[4],
+      mov: row[2] - row[4]
+    };
   });
 
   function $(id) { return document.getElementById(id); }
@@ -1061,7 +1250,7 @@ Alabama, Georgia, 7" rows="4"></textarea>
     });
   }
 
-  function gameKey(g) { return g.winner.toLowerCase() + '|' + g.loser.toLowerCase() + '|' + g.mov; }
+  function gameKey(g) { return [g.date, g.winner.toLowerCase(), g.winnerScore, g.loser.toLowerCase(), g.loserScore].join('|'); }
 
   function formatMov(mov) { return Number.isInteger(mov) ? String(mov) : String(Math.round(mov * 100) / 100); }
 
@@ -1077,32 +1266,60 @@ Alabama, Georgia, 7" rows="4"></textarea>
 
   /* ---------- match history ---------- */
 
-  function renderGameHistory() {
+  function renderGameHistory(analysis) {
     var tbody = $('game-list');
     var count = $('game-count');
     if (count) count.textContent = games.length;
     if (!tbody) return;
     tbody.textContent = '';
     if (games.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="4" class="py-6 text-center text-slate-500 text-xs">No game data recorded yet.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="8" class="py-6 text-center text-slate-500 text-xs">No game data recorded yet.</td></tr>';
       return;
+    }
+    var edgeById = new Map();
+    if (analysis && analysis.edges) {
+      analysis.edges.forEach(function (edge) { edgeById.set(edge.id, edge); });
     }
     var fragment = document.createDocumentFragment();
     games.forEach(function (g) {
+      var edge = edgeById.get(g.id);
       var tr = document.createElement('tr');
       tr.className = 'hover:bg-slate-900/80';
 
+      var tdDate = document.createElement('td');
+      tdDate.className = 'py-2 px-3 text-slate-400 whitespace-nowrap font-mono';
+      tdDate.textContent = g.date || '—';
+
       var tdWinner = document.createElement('td');
-      tdWinner.className = 'py-2 px-3 font-semibold text-emerald-400';
+      tdWinner.className = 'py-2 px-3 font-semibold text-emerald-400 whitespace-nowrap';
       tdWinner.textContent = g.winner;
 
       var tdLoser = document.createElement('td');
-      tdLoser.className = 'py-2 px-3 text-slate-300';
+      tdLoser.className = 'py-2 px-3 text-slate-300 whitespace-nowrap';
       tdLoser.textContent = g.loser;
 
+      var tdWinnerScore = document.createElement('td');
+      tdWinnerScore.className = 'py-2 px-3 text-center text-slate-200';
+      tdWinnerScore.textContent = formatMov(g.winnerScore);
+
+      var tdLoserScore = document.createElement('td');
+      tdLoserScore.className = 'py-2 px-3 text-center text-slate-400';
+      tdLoserScore.textContent = formatMov(g.loserScore);
+
       var tdMov = document.createElement('td');
-      tdMov.className = 'py-2 px-3 text-center text-slate-400';
+      tdMov.className = 'py-2 px-3 text-center text-slate-300';
       tdMov.textContent = '+' + formatMov(g.mov);
+
+      var tdAttenuated = document.createElement('td');
+      tdAttenuated.className = 'py-2 px-3 text-center text-brand-300 font-semibold';
+      if (edge) {
+        tdAttenuated.textContent = formatRating(edge.attenuatedMov);
+        tdAttenuated.title = 'Saturation ' + edge.baseAttenuatedMov.toFixed(2) +
+          ' × time decay ' + edge.timeDecay.toFixed(3) +
+          ' (' + edge.days + ' day' + (edge.days === 1 ? '' : 's') + ')';
+      } else {
+        tdAttenuated.textContent = '—';
+      }
 
       var tdAction = document.createElement('td');
       tdAction.className = 'py-2 px-2 text-right';
@@ -1115,9 +1332,13 @@ Alabama, Georgia, 7" rows="4"></textarea>
       button.innerHTML = '<i class="fa-solid fa-trash-can" aria-hidden="true"></i>';
       tdAction.appendChild(button);
 
+      tr.appendChild(tdDate);
       tr.appendChild(tdWinner);
       tr.appendChild(tdLoser);
+      tr.appendChild(tdWinnerScore);
+      tr.appendChild(tdLoserScore);
       tr.appendChild(tdMov);
+      tr.appendChild(tdAttenuated);
       tr.appendChild(tdAction);
       fragment.appendChild(tr);
     });
@@ -1142,9 +1363,9 @@ Alabama, Georgia, 7" rows="4"></textarea>
     var opts = options || {};
     buildTeamForms();
     updateDatalist();
-    renderGameHistory();
     var analysis = C.buildAnalysis(games);
     analysis.stats = {};
+    renderGameHistory(analysis);
     currentGraphAnalysis = analysis;
     recomputeStats();
     applyRenderedModel(analysis, opts);
@@ -1187,6 +1408,10 @@ Alabama, Georgia, 7" rows="4"></textarea>
       bits.push('ridge λ ' + (isFinite(meta.lambda) ? meta.lambda.toFixed(4) : '0.0010'));
       bits.push('k ' + formatK(analysis.k));
       bits.push(meta.games + (meta.games === 1 ? ' game' : ' games'));
+    }
+    var decay = analysis.timeDecay;
+    if (decay && analysis.edges.length > 0) {
+      bits.push('time decay r ' + decay.decayRate.toFixed(5) + '/day, floor ' + decay.floor.toFixed(2) + ' (oldest ' + decay.oldestDate + 'd)');
     }
     if (meta.fallback) bits.push('model solve failed — showing Path Score');
     caption.textContent = bits.join(' · ') + ' — click a row to highlight its lineage.';
@@ -1507,7 +1732,11 @@ Alabama, Georgia, 7" rows="4"></textarea>
         }
       }
       var tooltip = '<b>' + C.esc(edge.winner) + ' → ' + C.esc(edge.loser) + '</b>' +
-        '<br>MOV ' + C.esc(formatMov(edge.mov)) + ' · attenuated ' + C.esc(edge.attenuatedMov.toFixed(2)) +
+        (edge.date ? '<br>' + C.esc(edge.date) + ' · ' + C.esc(formatMov(edge.winnerScore)) + '–' + C.esc(formatMov(edge.loserScore)) : '') +
+        '<br>MOV ' + C.esc(formatMov(edge.mov)) +
+        ' · saturation ' + C.esc(edge.baseAttenuatedMov.toFixed(2)) +
+        ' × time decay ' + C.esc(edge.timeDecay.toFixed(3)) + ' (' + edge.days + 'd)' +
+        ' = attenuated ' + C.esc(edge.attenuatedMov.toFixed(2)) +
         (isParallel ? '<br>' + pairTotals[pairKey] + ' games between this pair' : '');
       return {
         id: edge.id,
@@ -1724,8 +1953,8 @@ Alabama, Georgia, 7" rows="4"></textarea>
       showNotification('No game results available to export.', 'error');
       return;
     }
-    var rows = games.map(function (g) { return [g.winner, g.loser, g.mov]; });
-    var csv = C.serializeCSV(['Winner', 'Loser', 'MarginOfVictory'], rows);
+    var rows = games.map(function (g) { return [g.date, g.winner, g.winnerScore, g.loser, g.loserScore]; });
+    var csv = C.serializeCSV(['Date', 'Winner', 'WinnerScore', 'Loser', 'LoserScore'], rows);
     var blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
     var url = URL.createObjectURL(blob);
     var link = document.createElement('a');
@@ -1744,23 +1973,32 @@ Alabama, Georgia, 7" rows="4"></textarea>
     if (form) {
       form.addEventListener('submit', function (event) {
         event.preventDefault();
+        var date = C.normalizeDate($('date-input').value);
         var winner = C.resolveTeam($('winner-input').value, teamForms);
         var loser = C.resolveTeam($('loser-input').value, teamForms);
-        var mov = C.normalizeMov($('mov-input').value);
+        var ws = C.normalizeScore($('winner-score-input').value);
+        var ls = C.normalizeScore($('loser-score-input').value);
+        if (!date.ok) { showNotification('Date: ' + date.error, 'error'); return; }
         if (!winner.ok) { showNotification('Winner: ' + winner.error, 'error'); return; }
         if (!loser.ok) { showNotification('Loser: ' + loser.error, 'error'); return; }
         if (winner.key === loser.key) { showNotification('A team cannot beat itself.', 'error'); return; }
-        if (!mov.ok) { showNotification(mov.error, 'error'); return; }
+        if (!ws.ok) { showNotification('Winner score: ' + ws.error, 'error'); return; }
+        if (!ls.ok) { showNotification('Loser score: ' + ls.error, 'error'); return; }
+        if (!(ws.value > ls.value)) { showNotification('Winner score must be greater than loser score.', 'error'); return; }
         snapshotCurrentRanks();
         games.push({
           id: C.createId(),
+          date: date.iso,
           winner: C.registerTeam(winner.name, teamForms),
+          winnerScore: ws.value,
           loser: C.registerTeam(loser.name, teamForms),
-          mov: mov.value
+          loserScore: ls.value,
+          mov: ws.value - ls.value
         });
         $('winner-input').value = '';
         $('loser-input').value = '';
-        $('mov-input').value = '7';
+        $('winner-score-input').value = '24';
+        $('loser-score-input').value = '17';
         updateApp({ reseed: true });
         $('winner-input').focus();
       });
@@ -1828,7 +2066,10 @@ Alabama, Georgia, 7" rows="4"></textarea>
     if (demo) {
       demo.addEventListener('click', function () {
         games = PRESET_DEMO.map(function (g) {
-          return { id: g.id, winner: g.winner, loser: g.loser, mov: g.mov };
+          return {
+            id: g.id, date: g.date, winner: g.winner, winnerScore: g.winnerScore,
+            loser: g.loser, loserScore: g.loserScore, mov: g.mov
+          };
         });
         teamForms = new Map();
         previousRanks = {};
@@ -1914,8 +2155,13 @@ Alabama, Georgia, 7" rows="4"></textarea>
 
   function boot() {
     games = PRESET_DEMO.map(function (g) {
-      return { id: g.id, winner: g.winner, loser: g.loser, mov: g.mov };
+      return {
+        id: g.id, date: g.date, winner: g.winner, winnerScore: g.winnerScore,
+        loser: g.loser, loserScore: g.loserScore, mov: g.mov
+      };
     });
+    var dateInput = $('date-input');
+    if (dateInput) dateInput.value = C.todayISO();
     buildTeamForms();
     updateLayoutButtons();
     updateModelButtons();
