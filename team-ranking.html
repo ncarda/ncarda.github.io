@@ -132,7 +132,6 @@
           </div>
         </div>
         <div class="flex items-center space-x-2.5 shrink-0">
-          <button class="flex items-center space-x-1.5 text-xs font-medium text-slate-200 hover:text-white bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3.5 py-2 rounded-lg transition" id="btn-open-csv"><i class="fa-solid fa-file-csv text-emerald-400"></i> <span>Import Matches</span></button>
           <button class="flex items-center space-x-1.5 text-xs font-medium text-slate-200 hover:text-white bg-slate-800 hover:bg-slate-700 border border-slate-700 px-3.5 py-2 rounded-lg transition" id="btn-open-guide"><i class="fa-solid fa-book-open text-brand-400"></i> <span>Methodology Guide</span></button>
         </div>
       </div>
@@ -141,7 +140,7 @@
       <div class="space-y-6">
 
         <!-- Input Controls: Two Columns -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+        <div class="grid grid-cols-1 lg:grid-cols-[2fr_3fr] gap-6 items-stretch">
 
           <!-- Add Match Result -->
           <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl flex flex-col h-[550px]">
@@ -185,8 +184,15 @@
           <!-- Recent Games Log -->
           <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl flex flex-col h-[550px]">
             <div class="flex items-center justify-between mb-3 border-b border-slate-800 pb-3 shrink-0">
-              <h3 class="text-sm font-bold text-slate-100 flex items-center gap-2"><i class="fa-solid fa-list-ol text-brand-400"></i> Match History (<span id="game-count">0</span>)</h3><button class="text-[11px] font-medium text-emerald-400 hover:text-emerald-300 flex items-center gap-1 bg-emerald-950/40 hover:bg-emerald-900/50 border border-emerald-800/50 px-2.5 py-1 rounded transition" id="btn-export-csv"><i class="fa-solid fa-download"></i> Export CSV</button>
-            </div>
+              <h3 class="text-sm font-bold text-slate-100 flex items-center gap-2"><i class="fa-solid fa-list-ol text-brand-400"></i>Match History (<span id="game-count">0</span>)</h3>
+              <div class="flex items-center gap-2">
+                <button class="text-[11px] font-medium text-emerald-400 hover:text-emerald-300 flex items-center gap-1 bg-emerald-950/40 hover:bg-emerald-900/50 border border-emerald-800/50 px-2.5 py-1 rounded transition" id="btn-open-csv">
+                  <i class="fa-solid fa-file-csv"></i>Import Matches
+                </button>
+                <button class="text-[11px] font-medium text-emerald-400 hover:text-emerald-300 flex items-center gap-1 bg-emerald-950/40 hover:bg-emerald-900/50 border border-emerald-800/50 px-2.5 py-1 rounded transition" id="btn-export-csv">
+                  <i class="fa-solid fa-file-csv"></i>Export Matches
+                </button>
+              </div>            </div>
             <div class="flex-1 min-h-0 overflow-auto border border-slate-800 rounded-lg bg-slate-950">
               <table class="w-full text-left text-xs text-slate-300 min-w-[680px]">
                 <thead class="bg-slate-900 text-slate-400 text-[10px] uppercase font-semibold border-b border-slate-800 sticky top-0">
@@ -215,23 +221,22 @@
       <!-- ANALYSIS SECTION -->
       <div class="space-y-6">
 
-        <!-- Ratings & Rankings Matrix: Full Width -->
+        <!-- Ratings & Rankings Table: Full Width -->
         <div class="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-xl flex flex-col h-[550px]">
 
           <div class="flex flex-col xl:flex-row items-start xl:items-center justify-between gap-3 mb-3 border-b border-slate-800 pb-3">
             <div>
-              <h3 class="text-sm font-bold text-slate-100 flex items-center gap-2"><i class="fa-solid fa-trophy text-amber-400"></i> Ratings & Rankings Matrix</h3>
+              <h3 class="text-sm font-bold text-slate-100 flex items-center gap-2"><i class="fa-solid fa-trophy text-amber-400"></i> Ratings & Rankings Table</h3>
               <p class="text-[11px] text-slate-400" id="model-caption">Click any team row to highlight lineage in graph.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
+              <label class="flex items-center gap-1 text-[11px] text-slate-400" id="gamma-wrap" title="Decay factor per hop for the arithmetic-mean path model. Leave empty to auto-derive it from the edge-weight spread.">&gamma;
+                <input class="w-20 bg-slate-950 border border-slate-800 focus:border-brand-500 rounded px-2 py-1 text-[11px] text-slate-100 placeholder-slate-600 outline-none transition" id="param-gamma" inputmode="decimal" max="0.95" min="0.05" placeholder="auto" step="0.01" type="number">
+              </label>
               <div aria-label="Rating model" class="flex bg-slate-950 p-1 rounded-lg border border-slate-800" role="group">
                 <button aria-pressed="true" class="px-2.5 py-1 text-[11px] font-medium rounded transition bg-brand-600 text-white" data-model="path" id="model-path" title="Arithmetic-mean decayed best-path sums (default)">Path Score</button>
                 <button aria-pressed="false" class="px-2.5 py-1 text-[11px] font-medium rounded transition text-slate-400 hover:text-white" data-model="massey" id="model-massey" title="Massey least-squares MOV rating">Massey</button>
               </div>
-              <label class="flex items-center gap-1 text-[11px] text-slate-400" id="gamma-wrap" title="Decay factor per hop for the arithmetic-mean path model. Leave empty to auto-derive it from the edge-weight spread.">&gamma;
-                <input class="w-20 bg-slate-950 border border-slate-800 focus:border-brand-500 rounded px-2 py-1 text-[11px] text-slate-100 placeholder-slate-600 outline-none transition" id="param-gamma" inputmode="decimal" max="0.95" min="0.05" placeholder="auto" step="0.01" type="number">
-              </label>
-
             </div>
           </div>
           <div class="overflow-auto flex-1 min-h-0 border border-slate-800 rounded-lg bg-slate-950">
@@ -359,10 +364,10 @@
             <ul class="list-disc list-inside space-y-1 text-slate-400">
               <li><strong class="text-slate-200">Arcs:</strong> each arrow points from winner to loser; hover for date, scores, MOV, saturation weight, time-decay factor, final attenuated MOV and a parallel-game count. Arcs between teams in the same tier (loops and repeated matchups) are drawn curved so they stay readable.</li>
               <li><strong class="text-slate-200">Nodes:</strong> gold marks #1, green marks strongly positive z-scores, slate marks strongly negative ones; hover shows the active model's rating, z-score and record.</li>
-              <li><strong class="text-slate-200">Highlighting:</strong> click a node (or a row in Ratings &amp; Rankings) to highlight its lineage — upstream teams that beat it in orange, downstream teams it beat in green, with unrelated nodes and arcs dimmed. Direct outgoing arcs from the selected team are colored green and direct incoming arcs orange; further lineage arcs keep the default blue. Click it again, double-click the canvas, or click the row again to clear. Selecting a node animates the view to focus it; clearing the selection leaves the current zoom and pan untouched.</li>
+              <li><strong class="text-slate-200">Highlighting:</strong> click a node (or a row in Ratings &amp; Rankings) to highlight its lineage — upstream teams that beat it in orange, downstream teams it beat in green, with unrelated nodes and arcs dimmed. Direct outgoing arcs from the selected team are colored green and direct incoming arcs orange; further lineage arcs are drawn dimmed in blue so the direct results stand out, and they return to full strength when the selection is cleared. Click it again, double-click the canvas, or click the row again to clear. Selecting a node animates the view to focus it; clearing the selection leaves the current zoom and pan untouched.</li>
               <li><strong class="text-slate-200">Tiered layout:</strong> teams are arranged in rows by dependency depth. Teams that can all reach each other through results (a strongly connected group) share one tier, so cyclic groups appear as a row of connected nodes instead of overlapping. <strong class="text-slate-200">Circular layout</strong> (default) places the same teams around a circle.</li>
               <li><strong class="text-slate-200">View controls:</strong> drag nodes to reposition; drag the background to pan; scroll or pinch to zoom. Center View refits the whole graph, and Reset Layout restores the deterministic seed positions.</li>
-              <li><strong class="text-slate-200">Data:</strong> Add Match Result appends a game from date, winner team, winner score, loser team and loser score; Match History lists date, teams, scores, MOV and time-decayed attenuated MOV, and supports deletion and CSV export; Import Matches and Export CSV both use the format Date, Winner, WinnerScore, Loser, LoserScore in append or replace mode.</li>
+              <li><strong class="text-slate-200">Data:</strong> Add Match Result appends a game from date, winner team, winner score, loser team and loser score; Match History lists date, teams, scores, MOV and time-decayed attenuated MOV, and supports deletion and CSV export; Import Matches and Export Matches both use the format Date, Winner, WinnerScore, Loser, LoserScore in append or replace mode.</li>
             </ul>
           </div>
         </div>
@@ -1457,9 +1462,9 @@
       if (gammaInput && meta.gammaAuto) gammaInput.placeholder = 'auto ' + meta.gamma.toFixed(2);
     } else {
       bits.push('Model: Massey');
+      bits.push(meta.games + (meta.games === 1 ? ' game' : ' games'));
       bits.push('ridge λ ' + (isFinite(meta.lambda) ? meta.lambda.toFixed(4) : '0.0010'));
       bits.push('k ' + formatK(analysis.k));
-      bits.push(meta.games + (meta.games === 1 ? ' game' : ' games'));
     }
     var decay = analysis.timeDecay;
     if (decay && analysis.edges.length > 0) {
@@ -1727,7 +1732,7 @@
         if (team === selectedNodeId) { border = '#fbbf24'; background = '#1e293b'; }
         else if (upstreamAncestors.has(team)) { border = '#f97316'; }
         else if (downstreamDescendants.has(team)) { border = '#10b981'; }
-        else { opacity = 0.25; }
+        else { opacity = 0.35; }
       }
       var position = reseed
         ? (seeds[team] || { x: 0, y: 0 })
@@ -1777,7 +1782,7 @@
           opacity = 0.95;
           color = '#f97316';
         } else if (connectedEdges.has(edge.id)) {
-          opacity = 0.95;
+          opacity = 0.35;
           color = '#3b82f6';
         } else {
           opacity = 0.08;
