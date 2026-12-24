@@ -9,7 +9,7 @@
     --text: #f8fafc;
     --text-secondary: #cbd5e1;
     --text-muted: #94a3b8;
-    --text-subtle: #64748b;
+    --text-subtle: #8290a5;
     --primary: #3b82f6;
     --primary-strong: #2563eb;
     --primary-hover: #1d4ed8;
@@ -133,7 +133,7 @@ body {
 }
 
 .site-brand-sub {
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     font-weight: 500;
     color: var(--text-muted);
     letter-spacing: 0.01em;
@@ -409,7 +409,7 @@ body {
     padding: 1rem;
     display: flex;
     flex-direction: column;
-    justify-content: center;
+    justify-content: flex-end;
     gap: 0.35rem;
 }
 
@@ -453,7 +453,7 @@ body {
 }
 
 .kpi-label {
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     text-transform: uppercase;
     letter-spacing: 0.06em;
     color: var(--text-muted);
@@ -473,7 +473,16 @@ body {
     overflow-x: auto;
     border: 1px solid var(--border);
     border-radius: 10px;
-    background: var(--bg);
+    background-color: var(--bg);
+    background-image:
+        linear-gradient(to right, var(--bg) 40%, rgba(9, 13, 22, 0)),
+        linear-gradient(to left, var(--bg) 40%, rgba(9, 13, 22, 0)),
+        radial-gradient(farthest-side at 0 50%, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0)),
+        radial-gradient(farthest-side at 100% 50%, rgba(0, 0, 0, 0.45), rgba(0, 0, 0, 0));
+    background-position: left center, right center, left center, right center;
+    background-repeat: no-repeat;
+    background-size: 28px 100%, 28px 100%, 14px 100%, 14px 100%;
+    background-attachment: local, local, scroll, scroll;
 }
 
 .data-table {
@@ -493,7 +502,7 @@ body {
 .data-table th {
     background: #0c1322;
     color: var(--text-muted);
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     text-transform: uppercase;
     letter-spacing: 0.05em;
     font-weight: 600;
@@ -517,7 +526,7 @@ body {
     gap: 0.35rem;
     padding: 0.22rem 0.6rem;
     border-radius: 999px;
-    font-size: 0.7rem;
+    font-size: 0.75rem;
     font-weight: 600;
     letter-spacing: 0.02em;
     border: 1px solid transparent;
@@ -632,6 +641,9 @@ body {
     color: var(--text-muted);
     text-decoration: none;
     transition: color 0.18s ease;
+    display: inline-block;
+    padding: 0.5rem 0.25rem;
+    margin: -0.5rem -0.25rem;
 }
 
 .site-footer a:hover {
@@ -647,7 +659,71 @@ body {
         padding: 1.15rem;
     }
 
+    .site-header {
+        position: relative;
+    }
+
     .site-header-inner {
-        padding: 0.65rem 0.9rem;
+        padding: 0.5rem 0.9rem;
+        gap: 0.35rem;
+    }
+
+    .site-brand {
+        gap: 0.55rem;
+    }
+
+    .site-brand-mark {
+        width: 28px;
+        height: 28px;
+        border-radius: 8px;
+    }
+
+    .site-brand-mark svg {
+        width: 15px;
+        height: 15px;
+    }
+
+    .site-nav {
+        gap: 0.2rem;
+    }
+
+    .nav-link {
+        padding: 0.25rem 0.55rem;
+        font-size: 0.75rem;
+        line-height: 1.2;
+    }
+
+    .site-footer-inner {
+        padding: 1rem 0.9rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .site-footer-inner {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.35rem;
+    }
+
+    .site-footer-note {
+        display: none;
+    }
+
+    .site-footer a {
+        margin-left: 0;
+        margin-right: 0;
+        padding-left: 0;
+        padding-right: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
     }
 }

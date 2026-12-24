@@ -59,6 +59,12 @@
         .hidden {
             display: none !important;
         }
+
+        @media (min-width: 700px) {
+            .form-grid {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+            }
+        }
     </style>
 </head>
 <body>
@@ -85,7 +91,7 @@
     </header>
 
     <main class="page-main">
-        <div class="container-narrow section-stack">
+        <div class="container section-stack">
             <div class="page-intro">
                 <h1 class="page-title">Car Loan Calculator</h1>
                 <p class="page-subtitle">Leave exactly one field blank—the solver calculates it in real time as you type and generates a full amortization schedule.</p>
@@ -178,7 +184,7 @@
     <footer class="site-footer">
         <div class="site-footer-inner">
             <span>hughbert.org &mdash; Car Loan Calculator</span>
-            <span>Real-time browser solver &bull; <a href="index.html">Back to Directory</a></span>
+            <span><span class="site-footer-note">Real-time browser solver &bull; </span><a href="index.html">Back to Directory</a></span>
         </div>
     </footer>
 

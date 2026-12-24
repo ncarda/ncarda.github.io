@@ -32,6 +32,7 @@
         .loan-table th:nth-child(2),
         .loan-table td:nth-child(2) {
             text-align: left;
+            white-space: nowrap;
         }
 
         .loan-table td {
@@ -44,33 +45,46 @@
             color: var(--text-secondary);
         }
 
+        .loan-table {
+            --payment-width: 108px;
+        }
+
+        .loan-table th:nth-child(4) {
+            text-align: left;
+        }
+
+        .payment-head {
+            display: inline-block;
+            width: var(--payment-width);
+            text-align: right;
+            white-space: nowrap;
+        }
+
         .payment-cell {
             display: flex;
             align-items: center;
-            justify-content: flex-end;
+            justify-content: flex-start;
             gap: 0.5rem;
             white-space: nowrap;
         }
 
         .payment-input {
-            width: 108px;
+            width: var(--payment-width);
             text-align: right;
             padding: 0.38rem 0.55rem;
-            border: 1px solid rgba(245, 158, 11, 0.35);
+            border: 1px solid var(--border-strong);
             border-radius: 6px;
-            background-color: rgba(245, 158, 11, 0.08);
-            color: #fde68a;
+            background-color: var(--bg);
+            color: var(--text);
             font-family: var(--font-mono);
             font-size: 0.82rem;
             font-weight: 600;
-            transition: border-color 0.18s ease, background-color 0.18s ease;
+            transition: border-color 0.18s ease, box-shadow 0.18s ease;
         }
 
         .payment-input:focus {
             outline: none;
             border-color: var(--primary);
-            background-color: var(--bg);
-            color: var(--text);
             box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.25);
         }
 
@@ -80,16 +94,29 @@
             border: 1px solid var(--border-strong);
             padding: 0.36rem 0.6rem;
             border-radius: 6px;
-            font-size: 0.72rem;
+            font-size: 0.75rem;
             font-weight: 600;
             cursor: pointer;
-            transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+            transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease, opacity 0.15s ease;
         }
 
         .copy-btn:hover {
             background: #273549;
             color: var(--text);
             border-color: var(--primary);
+        }
+
+        @media (hover: hover) {
+            .copy-btn {
+                opacity: 0;
+                pointer-events: none;
+            }
+
+            .loan-table tr:hover .copy-btn,
+            .loan-table tr:focus-within .copy-btn {
+                opacity: 1;
+                pointer-events: auto;
+            }
         }
 
         .schedule-scroll {
@@ -199,18 +226,18 @@
                         <div class="kpi-value" id="dispPrincipal">$0.00</div>
                     </div>
                     <div class="kpi-box">
-                        <div class="kpi-label">Original Total Interest</div>
+                        <div class="kpi-label">Base Interest</div>
                         <div class="kpi-value" id="dispTotalInterest">$0.00</div>
                     </div>
                     <div class="kpi-box">
                         <div class="kpi-label">Total Financing Cost</div>
                         <div class="kpi-value" id="dispTotalCost">$0.00</div>
                     </div>
-                    <div class="kpi-box highlight" id="interestSavedBox">
+                    <div class="kpi-box" id="interestSavedBox">
                         <div class="kpi-label">Interest Saved</div>
                         <div class="kpi-value" id="dispInterestSaved">$0.00</div>
                     </div>
-                    <div class="kpi-box highlight" id="monthsSavedBox">
+                    <div class="kpi-box" id="monthsSavedBox">
                         <div class="kpi-label">Months Saved</div>
                         <div class="kpi-value" id="dispMonthsSaved">0</div>
                     </div>
@@ -223,7 +250,7 @@
                                 <th>Month</th>
                                 <th>Date</th>
                                 <th>Payment Due</th>
-                                <th>Payment Made</th>
+                                <th><span class="payment-head">Payment Made</span></th>
                                 <th>Interest</th>
                                 <th>Principal</th>
                                 <th>Balance</th>
@@ -239,7 +266,7 @@
     <footer class="site-footer">
         <div class="site-footer-inner">
             <span>hughbert.org &mdash; Loan Amortization Calculator</span>
-            <span>All calculations run locally in your browser &bull; <a href="index.html">Back to Directory</a></span>
+            <span><span class="site-footer-note">All calculations run locally in your browser &bull; </span><a href="index.html">Back to Directory</a></span>
         </div>
     </footer>
 
@@ -442,15 +469,10 @@
         const interestBox = document.getElementById('interestSavedBox');
         const monthsBox = document.getElementById('monthsSavedBox');
 
-        [interestBox, monthsBox].forEach(box => {
-            if (interestSaved < -0.005 || monthsSaved < 0) {
-                box.classList.remove('highlight');
-                box.classList.add('danger');
-            } else {
-                box.classList.remove('danger');
-                box.classList.add('highlight');
-            }
-        });
+        interestBox.classList.toggle('highlight', interestSaved > 0.005);
+        interestBox.classList.toggle('danger', interestSaved < -0.005);
+        monthsBox.classList.toggle('highlight', monthsSaved > 0);
+        monthsBox.classList.toggle('danger', monthsSaved < 0);
     }
 
     function exportToCSV() {

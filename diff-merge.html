@@ -84,7 +84,9 @@
         /* Dark Theme Overrides for CodeMirror 5 */
         .CodeMirror {
             border: 1px solid var(--border-strong);
-            height: 360px;
+            height: auto;
+            min-height: 150px;
+            max-height: 360px;
             font-family: var(--font-mono);
             font-size: 13.5px;
             line-height: 1.55;
@@ -146,7 +148,7 @@
             cursor: pointer;
             font-family: var(--font-sans);
             font-weight: 600;
-            font-size: 11px;
+            font-size: 12px;
             border-radius: 4px;
             padding: 1px 6px;
             margin: 0 3px;
@@ -195,7 +197,7 @@
 
         .line-info {
             font-family: var(--font-mono);
-            font-size: 0.72rem;
+            font-size: 0.75rem;
             color: var(--text-muted);
             background: var(--surface);
             border: 1px solid var(--border);
@@ -270,8 +272,8 @@
             <div class="card">
                 <div class="card-header">
                     <div class="legend">
-                        <span class="legend-pill legend-left">Left version (Click to push right &rarr;)</span>
-                        <span class="legend-pill legend-right">Right version (Click to pull left &larr;)</span>
+                        <span class="legend-pill legend-left">Left version (red) &mdash; click to apply to right &rarr;</span>
+                        <span class="legend-pill legend-right">Right version (green) &mdash; click to apply to left &larr;</span>
                     </div>
                     <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
                         <button type="button" id="swapEditorsBtn" class="btn btn-secondary btn-sm">Swap Sides</button>
@@ -322,7 +324,7 @@ This is the right version.</textarea>
     <footer class="site-footer">
         <div class="site-footer-inner">
             <span>hughbert.org &mdash; Diff &amp; Merge Tool</span>
-            <span>Client-side text comparison &bull; <a href="index.html">Back to Directory</a></span>
+            <span><span class="site-footer-note">Client-side text comparison &bull; </span><a href="index.html">Back to Directory</a></span>
         </div>
     </footer>
 
@@ -341,7 +343,8 @@ This is the right version.</textarea>
         {
           lineNumbers: true,
           mode: "null",
-          lineWrapping: true
+          lineWrapping: true,
+          viewportMargin: Infinity
         }
       );
 
@@ -350,7 +353,8 @@ This is the right version.</textarea>
         {
           lineNumbers: true,
           mode: "null",
-          lineWrapping: true
+          lineWrapping: true,
+          viewportMargin: Infinity
         }
       );
 

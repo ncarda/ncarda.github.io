@@ -93,14 +93,14 @@
         }
 
         .tile-swatch {
-            width: 14px;
-            height: 14px;
+            width: 16px;
+            height: 16px;
             border-radius: 3px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             font-family: var(--font-mono);
-            font-size: 0.65rem;
+            font-size: 0.75rem;
             font-weight: 700;
             color: #fff;
         }
@@ -108,6 +108,9 @@
         .swatch-gray { background: #3a3a3c; }
         .swatch-yellow { background: #b59f3b; }
         .swatch-green { background: #538d4e; }
+
+        .swatch-yellow,
+        .swatch-green { color: #0b1220; }
 
         .center-note {
             text-align: center;
@@ -131,7 +134,7 @@
             display: inline-block;
             padding: 0.16rem 0.5rem;
             border-radius: 999px;
-            font-size: 0.7rem;
+            font-size: 0.75rem;
             font-weight: 600;
             margin-left: 0.45rem;
             vertical-align: middle;
@@ -340,7 +343,7 @@
     <footer class="site-footer">
         <div class="site-footer-inner">
             <span>hughbert.org &mdash; Entropy Wordle Solver</span>
-            <span>Information theory solver &bull; <a href="../index.html">Back to Directory</a></span>
+            <span><span class="site-footer-note">Information theory solver &bull; </span><a href="../index.html">Back to Directory</a></span>
         </div>
     </footer>
 

@@ -64,6 +64,12 @@
             gap: 1.25rem;
         }
 
+        @media (min-width: 660px) {
+            .tools-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+
         .tool-card-top {
             display: flex;
             align-items: flex-start;
@@ -89,29 +95,9 @@
             color: #60a5fa;
         }
 
-        .icon-emerald {
-            background: rgba(16, 185, 129, 0.14);
-            border-color: rgba(16, 185, 129, 0.32);
-            color: #34d399;
-        }
 
-        .icon-amber {
-            background: rgba(245, 158, 11, 0.14);
-            border-color: rgba(245, 158, 11, 0.32);
-            color: #fbbf24;
-        }
 
-        .icon-violet {
-            background: rgba(139, 92, 246, 0.14);
-            border-color: rgba(139, 92, 246, 0.32);
-            color: #a78bfa;
-        }
 
-        .icon-cyan {
-            background: rgba(6, 182, 212, 0.14);
-            border-color: rgba(6, 182, 212, 0.32);
-            color: #22d3ee;
-        }
 
         .tool-card-title {
             margin: 0 0 0.45rem;
@@ -149,7 +135,7 @@
 
         .tool-meta {
             font-family: var(--font-mono);
-            font-size: 0.72rem;
+            font-size: 0.75rem;
             color: var(--text-subtle);
             font-weight: 500;
         }
@@ -192,10 +178,10 @@
             <section class="tools-grid" aria-label="Available Tools">
                 <a href="loan.html" class="card card-interactive">
                     <div class="tool-card-top">
-                        <div class="tool-icon icon-emerald">
+                        <div class="tool-icon icon-blue">
                             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="8" y2="10.01"/><line x1="12" y1="10" x2="12" y2="10.01"/><line x1="16" y1="10" x2="16" y2="10.01"/><line x1="8" y1="14" x2="8" y2="14.01"/><line x1="12" y1="14" x2="12" y2="14.01"/><line x1="16" y1="14" x2="16" y2="14.01"/><line x1="8" y1="18" x2="12" y2="18"/><line x1="16" y1="18" x2="16" y2="18.01"/></svg>
                         </div>
-                        <span class="pill pill-green">Finance</span>
+                        <span class="pill pill-blue">Finance</span>
                     </div>
                     <h2 class="tool-card-title">Loan Amortization</h2>
                     <p class="tool-card-desc">Solve for any missing loan variable, edit individual monthly payments to model extra principal, track interest saved, and export to CSV or JSON.</p>
@@ -205,27 +191,12 @@
                     </div>
                 </a>
 
-                <a href="auto.html" class="card card-interactive">
-                    <div class="tool-card-top">
-                        <div class="tool-icon icon-cyan">
-                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg>
-                        </div>
-                        <span class="pill pill-blue">Auto Finance</span>
-                    </div>
-                    <h2 class="tool-card-title">Car Loan Calculator</h2>
-                    <p class="tool-card-desc">Real-time auto financing solver accounting for total vehicle price, cash down, and trade-in value with an instant amortization breakdown.</p>
-                    <div class="tool-card-footer">
-                        <span>Open Car Solver <span class="tool-card-arrow">&rarr;</span></span>
-                        <span class="tool-meta">auto.html</span>
-                    </div>
-                </a>
-
                 <a href="wordle/wordle.html" class="card card-interactive">
                     <div class="tool-card-top">
-                        <div class="tool-icon icon-amber">
+                        <div class="tool-icon icon-blue">
                             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
                         </div>
-                        <span class="pill pill-amber">Puzzle &bull; Info Theory</span>
+                        <span class="pill pill-blue">Puzzle &bull; Info Theory</span>
                     </div>
                     <h2 class="tool-card-title">Wordle Solver</h2>
                     <p class="tool-card-desc">Compute Shannon information entropy across 4 to 11-letter word pools, filter remaining candidates from tile feedback, and toggle Hard Mode.</p>
@@ -237,7 +208,7 @@
 
                 <a href="diff-merge.html" class="card card-interactive">
                     <div class="tool-card-top">
-                        <div class="tool-icon icon-violet">
+                        <div class="tool-icon icon-blue">
                             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18"/><path d="M5 7h3a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H5"/><path d="M19 7h-3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h3"/></svg>
                         </div>
                         <span class="pill pill-blue">Text &amp; Code</span>
