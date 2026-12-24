@@ -3,7 +3,7 @@
 Website: https://hughbert.org
 
 Description:
-A collection of lightweight online utilities including calculation, text comparison, and word puzzle tools.
+A collection of lightweight online utilities including notepad calculation, loan modeling, text comparison, and word puzzle tools.
 
 Tools:
 
@@ -19,11 +19,15 @@ Tools:
    - Assists with Wordle strategy and word selection.
    - Uses information theory concepts.
 
-4. Merge Tool
+4. Numara Calculator
+   - Notepad-style calculator that evaluates expressions as you type, with units, currencies, symbolic algebra, and function plotting.
+   - Embedded from numara.io (MIT), an open-source project by Timur Atalay.
+
+5. Merge Tool
    - Compares text inputs.
    - Highlights differences and assists with merging content.
 
-5. Team Ranking
+6. Team Ranking
    - Ranks teams using margin-of-victory graph ratings.
    - Offers arithmetic-mean decay path scores and least-squares (Massey) ratings.
 

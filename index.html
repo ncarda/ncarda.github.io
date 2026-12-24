@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>hughbert.org — Web Utilities &amp; Tools</title>
-    <meta name="description" content="A collection of fast, privacy-friendly browser utilities: loan calculators, entropy Wordle solver, diff & merge tool, and graph-based team ranking.">
+    <meta name="description" content="A collection of fast, privacy-friendly browser utilities: notepad calculator, diff & merge tool, entropy Wordle solver, and graph-based team ranking.">
     <link rel="icon" href="favicon.ico">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -155,11 +155,26 @@
             </a>
             <nav class="site-nav" aria-label="Primary">
                 <a href="index.html" class="nav-link active">Directory</a>
-                <a href="loan.html" class="nav-link">Loan</a>
-                <a href="auto.html" class="nav-link">Car Loan</a>
-                <a href="wordle/wordle.html" class="nav-link">Wordle</a>
+                <a href="numara.html" class="nav-link">Numara</a>
                 <a href="diff-merge.html" class="nav-link">Diff &amp; Merge</a>
+                <a href="wordle/wordle.html" class="nav-link">Wordle</a>
                 <a href="team-ranking.html" class="nav-link">Team Ranking</a>
+                <div class="nav-dropdown">
+                    <button type="button" class="nav-link nav-dropdown-toggle" aria-expanded="false" aria-haspopup="true" aria-controls="other-menu">
+                        Other
+                        <svg class="nav-dropdown-chevron" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                    </button>
+                    <div class="nav-dropdown-menu" id="other-menu" role="menu">
+                        <a href="loan.html" class="nav-dropdown-item" role="menuitem">
+                            <span class="nav-dropdown-item-title">Loan</span>
+                            <span class="nav-dropdown-item-desc">Amortization calculator</span>
+                        </a>
+                        <a href="auto.html" class="nav-dropdown-item" role="menuitem">
+                            <span class="nav-dropdown-item-title">Car Loan</span>
+                            <span class="nav-dropdown-item-desc">Auto payment solver</span>
+                        </a>
+                    </div>
+                </div>
             </nav>
         </div>
     </header>
@@ -172,37 +187,22 @@
                     <span>100% Client-Side &bull; Zero Tracking</span>
                 </div>
                 <h1>Tool Directory</h1>
-                <p>Lightweight, interactive web utilities built to run directly in your browser—covering loan modeling, information-theory puzzles, text comparison, and graph-based team rankings.</p>
+                <p>Lightweight, interactive web utilities built to run directly in your browser—covering notepad calculation, text comparison, information-theory puzzles, and graph-based team rankings.</p>
             </section>
 
             <section class="tools-grid" aria-label="Available Tools">
-                <a href="loan.html" class="card card-interactive">
+                <a href="numara.html" class="card card-interactive">
                     <div class="tool-card-top">
                         <div class="tool-icon icon-blue">
-                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="10" x2="8" y2="10.01"/><line x1="12" y1="10" x2="12" y2="10.01"/><line x1="16" y1="10" x2="16" y2="10.01"/><line x1="8" y1="14" x2="8" y2="14.01"/><line x1="12" y1="14" x2="12" y2="14.01"/><line x1="16" y1="14" x2="16" y2="14.01"/><line x1="8" y1="18" x2="12" y2="18"/><line x1="16" y1="18" x2="16" y2="18.01"/></svg>
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="11" y2="12"/><line x1="8" y1="16" x2="11" y2="16"/><path d="M15 12v5M13 14.5h4"/></svg>
                         </div>
-                        <span class="pill pill-blue">Finance</span>
+                        <span class="pill pill-blue">Calculator &bull; Notepad</span>
                     </div>
-                    <h2 class="tool-card-title">Loan Amortization</h2>
-                    <p class="tool-card-desc">Solve for any missing loan variable, edit individual monthly payments to model extra principal, track interest saved, and export to CSV or JSON.</p>
+                    <h2 class="tool-card-title">Numara Calculator</h2>
+                    <p class="tool-card-desc">Notepad-style calculator that evaluates expressions as you type, with units, currencies, symbolic algebra, and function plotting. Embedded from numara.io (MIT).</p>
                     <div class="tool-card-footer">
                         <span>Open Calculator <span class="tool-card-arrow">&rarr;</span></span>
-                        <span class="tool-meta">loan.html</span>
-                    </div>
-                </a>
-
-                <a href="wordle/wordle.html" class="card card-interactive">
-                    <div class="tool-card-top">
-                        <div class="tool-icon icon-blue">
-                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-                        </div>
-                        <span class="pill pill-blue">Puzzle &bull; Info Theory</span>
-                    </div>
-                    <h2 class="tool-card-title">Wordle Solver</h2>
-                    <p class="tool-card-desc">Compute Shannon information entropy across 4 to 11-letter word pools, filter remaining candidates from tile feedback, and toggle Hard Mode.</p>
-                    <div class="tool-card-footer">
-                        <span>Launch Solver <span class="tool-card-arrow">&rarr;</span></span>
-                        <span class="tool-meta">wordle/</span>
+                        <span class="tool-meta">numara.html</span>
                     </div>
                 </a>
 
@@ -221,6 +221,21 @@
                     </div>
                 </a>
 
+                <a href="wordle/wordle.html" class="card card-interactive">
+                    <div class="tool-card-top">
+                        <div class="tool-icon icon-blue">
+                            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+                        </div>
+                        <span class="pill pill-blue">Puzzle &bull; Info Theory</span>
+                    </div>
+                    <h2 class="tool-card-title">Wordle Solver</h2>
+                    <p class="tool-card-desc">Compute Shannon information entropy across 4 to 11-letter word pools, filter remaining candidates from tile feedback, and toggle Hard Mode.</p>
+                    <div class="tool-card-footer">
+                        <span>Launch Solver <span class="tool-card-arrow">&rarr;</span></span>
+                        <span class="tool-meta">wordle/</span>
+                    </div>
+                </a>
+
                 <a href="team-ranking.html" class="card card-interactive">
                     <div class="tool-card-top">
                         <div class="tool-icon icon-blue">
@@ -235,7 +250,7 @@
                         <span class="tool-meta">team-ranking.html</span>
                     </div>
                 </a>
-            </section>
+            
         </div>
     </main>
 
@@ -245,5 +260,6 @@
             <span>Hosted on GitHub Pages &bull; <a href="llms.txt">llms.txt</a></span>
         </div>
     </footer>
+    <script src="nav.js"></script>
 </body>
 </html>

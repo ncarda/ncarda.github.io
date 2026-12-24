@@ -18,6 +18,9 @@ Real-time auto loan solver with cash down, trade-in value, and amortization sche
 ### Wordle Solver
 Use information entropy and word analysis techniques to solve Wordle puzzles of various lengths.
 
+### Numara Calculator
+Notepad-style calculator that evaluates expressions as you type (embedded from numara.io, MIT).
+
 ### Merge Tool
 Compare, merge, and diff text content.
 
