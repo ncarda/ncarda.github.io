@@ -226,7 +226,7 @@
             <div class="flex flex-wrap items-center gap-2 text-xs">
               <!-- Layout Selector -->
               <div aria-label="Graph layout" class="flex bg-slate-950 p-1 rounded-lg border border-slate-800" role="group">
-                <button aria-pressed="false" class="px-2.5 py-1 text-xs font-medium rounded transition text-slate-400 hover:text-white" id="graph-layout-tiered" title="Deterministic tier layout — one row per dependency tier">Tiered</button>
+                <button aria-pressed="false" class="px-2.5 py-1 text-xs font-medium rounded transition text-slate-400 hover:text-white" id="graph-layout-tiered" title="Deterministic tier layout — one row per rating tier">Tiered</button>
                 <button aria-pressed="true" class="px-2.5 py-1 text-xs font-medium rounded transition bg-brand-600 text-white" id="graph-layout-circle" title="Circular layout of the teams">Circular</button>
               </div>
               <!-- Center Graph -->
@@ -320,7 +320,7 @@
               <li><strong class="text-slate-200">Arcs:</strong> each arrow points from winner to loser; hover for date, scores, MOV, saturation weight, time-decay factor, final attenuated MOV and a parallel-game count. Arcs between teams in the same tier (loops and repeated matchups) are drawn curved so they stay readable.</li>
               <li><strong class="text-slate-200">Nodes:</strong> gold marks #1, green marks strongly positive z-scores, slate marks strongly negative ones; hover shows the active model's rating, z-score and record.</li>
               <li><strong class="text-slate-200">Highlighting:</strong> click a node (or a row in Ratings &amp; Rankings) to highlight its lineage — upstream teams that beat it in orange, downstream teams it beat in green, with unrelated nodes and arcs dimmed. Direct outgoing arcs from the selected team are colored green and direct incoming arcs orange; further lineage arcs are drawn dimmed in blue so the direct results stand out, and they return to full strength when the selection is cleared. Click it again, double-click the canvas, or click the row again to clear. Selecting a node animates the view to focus it; clearing the selection leaves the current zoom and pan untouched.</li>
-              <li><strong class="text-slate-200">Tiered layout:</strong> teams are arranged in rows by dependency depth. Teams that can all reach each other through results (a strongly connected group) share one tier, so cyclic groups appear as a row of connected nodes instead of overlapping. <strong class="text-slate-200">Circular layout</strong> (default) places the same teams around a circle.</li>
+              <li><strong class="text-slate-200">Tiered layout:</strong> teams are split into five equal-sized tiers (quintiles) by rating rank — strongest tier first — with one row per tier sorted by rank; wide tiers wrap into several rows. <strong class="text-slate-200">Circular layout</strong> (default) places the same teams around a circle.</li>
               <li><strong class="text-slate-200">View controls:</strong> drag nodes to reposition; drag the background to pan; scroll or pinch to zoom. Center View refits the whole graph, and Reset Layout restores the deterministic seed positions.</li>
               <li><strong class="text-slate-200">Data:</strong> Add Match Result appends a game from date, winner team, winner score, loser team and loser score; Match History lists date, teams, scores, MOV and time-decayed attenuated MOV, and supports deletion and CSV export; Import Matches and Export Matches both use the format Date, Winner, WinnerScore, Loser, LoserScore in append or replace mode.</li>
             </ul>
@@ -785,46 +785,28 @@
     return sccs;
   }
 
-  /* Layout tier per team = longest path over the condensation of strongly connected
-     components. Mutual wins share a tier, so cyclic results stay drawable without
-     removing any games. Every graph has a valid tier map (cycles contract to one node). */
-  function computeTierLevels(teams, edges) {
+  /* Layout tier per team = quintile of the rating order: five equal-sized tiers, strongest first. */
+  function computeTierLevels(sortedTeams) {
     var levels = new Map();
-    if (!teams || teams.length === 0) return levels;
-    var sccs = findSCCsIterative(teams, edges);
-    var sccOf = new Map();
-    sccs.forEach(function (nodes, id) {
-      nodes.forEach(function (team) { sccOf.set(team, id); });
-    });
-    var n = sccs.length;
-    var adjSets = [];
-    var indeg = new Array(n).fill(0);
-    for (var i = 0; i < n; i++) adjSets.push(new Set());
-    (edges || []).forEach(function (e) {
-      var cu = sccOf.get(e.winner);
-      var cv = sccOf.get(e.loser);
-      if (cu === undefined || cv === undefined || cu === cv) return;
-      if (!adjSets[cu].has(cv)) { adjSets[cu].add(cv); indeg[cv]++; }
-    });
-    var tier = new Array(n).fill(0);
-    var queue = [];
-    for (var s = 0; s < n; s++) if (indeg[s] === 0) queue.push(s);
-    for (var head = 0; head < queue.length; head++) {
-      var u = queue[head];
-      adjSets[u].forEach(function (v) {
-        if (tier[v] < tier[u] + 1) tier[v] = tier[u] + 1;
-        indeg[v]--;
-        if (indeg[v] === 0) queue.push(v);
-      });
-    }
-    teams.forEach(function (team) {
-      var id = sccOf.get(team);
-      levels.set(team, id === undefined ? 0 : tier[id]);
+    var list = sortedTeams || [];
+    var n = list.length;
+    list.forEach(function (team, index) {
+      levels.set(team, n === 0 ? 0 : Math.min(4, Math.floor(index * 5 / n)));
     });
     return levels;
   }
 
-  /* Full pipeline: games -> teams -> time-decayed attenuated edges -> layout tiers. Every game is kept. */
+  /* Estimated node box width from its label lines, so tier rows do not overlap. */
+  function graphNodeWidth(team, rank, stats) {
+    var s = stats[team] || { wins: 0, losses: 0 };
+    var longest = 0;
+    ('#' + rank + ' ' + team + '\n(' + s.wins + '-' + s.losses + ')').split('\n').forEach(function (line) {
+      if (line.length > longest) longest = line.length;
+    });
+    return Math.max(120, longest * 7.4 + 24);
+  }
+
+  /* Full pipeline: games -> teams -> time-decayed attenuated edges. Every game is kept. */
   function buildAnalysis(rawGames, options) {
     var opts = options || {};
     var games = rawGames || [];
@@ -840,11 +822,9 @@
     }
     var decay = computeTimeDecay(games, referenceDay);
     var edges = buildEdges(games, k, decay);
-    var tiers = computeTierLevels(teams, edges);
     return {
       teams: teams,
       edges: edges,
-      tiers: tiers,
       k: k,
       timeDecay: {
         referenceDay: decay.referenceDay,
@@ -1150,6 +1130,7 @@
     buildEdges: buildEdges,
     findSCCsIterative: findSCCsIterative,
     computeTierLevels: computeTierLevels,
+    graphNodeWidth: graphNodeWidth,
     buildAnalysis: buildAnalysis,
     computePathScores: computePathScores,
     computeMassey: computeMassey,
@@ -1646,8 +1627,8 @@
       });
     }
 
-    /* Deterministic seeds: one row per dependency tier (or a circle). Teams in the same
-       strongly connected group share a tier, so loops stay visible without deleting edges. */
+    /* Deterministic seeds: one row per rating tier (or a circle); wide tiers wrap into a grid. */
+    var tiers = C.computeTierLevels(sorted);
     var seeds = {};
     if (graphLayoutMode === 'circle') {
       var count = analysis.teams.length;
@@ -1657,16 +1638,36 @@
         seeds[team] = { x: radius * Math.cos(angle), y: radius * Math.sin(angle) };
       });
     } else {
+      var ROW_GAP_X = 44;
+      var MAX_ROW_WIDTH = 1500;
+      var y = 0;
       var tierRows = new Map();
       analysis.teams.forEach(function (team) {
-        var level = analysis.tiers.get(team) || 0;
+        var level = tiers.get(team) || 0;
         if (!tierRows.has(level)) tierRows.set(level, []);
         tierRows.get(level).push(team);
       });
-      tierRows.forEach(function (list, level) {
+      Array.from(tierRows.keys()).sort(function (a, b) { return a - b; }).forEach(function (level) {
+        var list = tierRows.get(level);
         list.sort(function (a, b) { return (rankMap[a] || 99) - (rankMap[b] || 99); });
-        list.forEach(function (team, idx) {
-          seeds[team] = { x: (idx - (list.length - 1) / 2) * 155, y: level * 115 };
+        var rows = [];
+        var row = [];
+        var rowWidth = 0;
+        list.forEach(function (team) {
+          var width = C.graphNodeWidth(team, rankMap[team] || 99, stats);
+          if (row.length > 0 && rowWidth + ROW_GAP_X + width > MAX_ROW_WIDTH) { rows.push(row); row = []; rowWidth = 0; }
+          row.push({ team: team, width: width });
+          rowWidth += (row.length > 1 ? ROW_GAP_X : 0) + width;
+        });
+        if (row.length > 0) rows.push(row);
+        rows.forEach(function (cells) {
+          var total = cells.reduce(function (sum, cell) { return sum + cell.width; }, 0) + ROW_GAP_X * (cells.length - 1);
+          var x = -total / 2;
+          cells.forEach(function (cell) {
+            seeds[cell.team] = { x: x + cell.width / 2, y: y };
+            x += cell.width + ROW_GAP_X;
+          });
+          y += 115;
         });
       });
     }
@@ -1724,8 +1725,8 @@
     var edges = analysis.edges.map(function (edge) {
       var pairKey = edge.winner + '\u0000' + edge.loser;
       var isParallel = pairTotals[pairKey] > 1;
-      var tierFrom = analysis.tiers.get(edge.winner) || 0;
-      var tierTo = analysis.tiers.get(edge.loser) || 0;
+      var tierFrom = tiers.get(edge.winner) || 0;
+      var tierTo = tiers.get(edge.loser) || 0;
       var curved = isParallel || tierFrom === tierTo;
       var color = '#3b82f6';
       var opacity = 0.6;
