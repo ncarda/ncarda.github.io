@@ -25,9 +25,9 @@ Source for **[hughbert.org](https://hughbert.org)** — a collection of lightwei
 ├── numara.html             # Numara embed wrapper
 ├── team-ranking/
 │   ├── team-ranking.html   # Team ranking dashboard
-│   ├── team-ranking.css    # Compiled Tailwind output for team-ranking.html
-│   ├── tailwind.config.js  # Tailwind config (scans team-ranking.html)
-│   ├── tailwind.input.css  # Tailwind input directives
+│   ├── ranking.js          # Pure rating / CSV / decay engine (DOM-free)
+│   ├── team-ranking.js     # UI controller and SVG matchup graph
+│   ├── team-ranking.css    # Page styles built on shared tokens
 │   ├── fa-solid.css        # Font Awesome solid font-face
 │   ├── fa-solid-900.woff2  # Font Awesome solid webfont
 │   └── favicon.ico
@@ -58,12 +58,7 @@ Then open <http://localhost:8000>. A local server is recommended over opening fi
 
 ## Styling
 
-Most pages share `style.css` and `nav.js`. `team-ranking/team-ranking.html` additionally uses Tailwind utility classes compiled into `team-ranking/team-ranking.css` (config in `team-ranking/tailwind.config.js`, input in `team-ranking/tailwind.input.css`). If you change Tailwind classes in `team-ranking/team-ranking.html`, regenerate `team-ranking.css` from inside the `team-ranking/` folder with the Tailwind CLI:
-
-```sh
-cd team-ranking
-npx tailwindcss -i tailwind.input.css -o team-ranking.css --minify
-```
+All pages share `style.css` and `nav.js`. Team Ranking adds its page-specific styles in `team-ranking/team-ranking.css`, built on the same CSS custom properties. There is no CSS build step.
 
 ## External Dependencies
 
@@ -71,7 +66,6 @@ Loaded at runtime from CDNs or third parties:
 
 - **Google Fonts** — Inter and JetBrains Mono (all pages)
 - **CodeMirror 5.65.12** (cdnjs) and **diff-match-patch 1.0.5** (unpkg) — diff & merge tool
-- **vis-network** (unpkg) — team ranking graph visualization
 - **numara.io** — Numara Calculator iframe (MIT)
 
 ## Deployment
