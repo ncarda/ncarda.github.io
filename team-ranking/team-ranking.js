@@ -59,11 +59,18 @@
     games: [],
     teams: new Map(),
     model: 'path',
-    layout: 'circle',
+    layout: 'tiered',
     selected: null,
     previousRanks: {},
     lastRanks: {},
-    analysis: null
+    analysis: null,
+    history: null,
+    historyRequestId: 0,
+    historyLoading: false,
+    historyScope: 'top10',
+    historyResolution: 'weekly',
+    historyDateStart: null,
+    historyDateEnd: null
   };
 
   var graph = {
@@ -139,6 +146,20 @@
       if (!button) return;
       button.classList.toggle('active', state.layout === mode);
       button.setAttribute('aria-pressed', state.layout === mode ? 'true' : 'false');
+    });
+    [['history-scope-top10', 'top10'], ['history-scope-all', 'all']].forEach(function (pair) {
+      var button = $(pair[0]);
+      if (!button) return;
+      var active = state.historyScope === pair[1];
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    [['history-res-weekly', 'weekly'], ['history-res-daily', 'daily']].forEach(function (pair) {
+      var button = $(pair[0]);
+      if (!button) return;
+      var active = state.historyResolution === pair[1];
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', active ? 'true' : 'false');
     });
   }
 
@@ -716,6 +737,321 @@
     else applyView();
   }
 
+  /* ---------- ranking history bump chart ---------- */
+
+  var HISTORY_PALETTE = ['#60a5fa', '#34d399', '#fb7185', '#a78bfa', '#22d3ee', '#f97316', '#4ade80', '#e879f9', '#38bdf8', '#f87171', '#2dd4bf', '#c084fc', '#a3e635', '#fdba74', '#818cf8', '#f472b6'];
+  var HISTORY_SELECTED = '#fbbf24';
+  var HISTORY_RANK_GAP = 14;
+  var historyWorker = null;
+  var historyWorkerDisabled = false;
+  var historyResetPending = false;
+
+  function topTenNames(analysis) {
+    var names = new Set();
+    if (!analysis || !analysis.ranks.length) return names;
+    analysis.ranks.slice(0, 10).forEach(function (row) { names.add(row.name); });
+    return names;
+  }
+
+  function historyBounds() {
+    var dates = state.history && state.history.dates ? state.history.dates : [];
+    return { min: dates.length ? dates[0] : null, max: dates.length ? dates[dates.length - 1] : null };
+  }
+
+  function applyHistoryDates(reset) {
+    var bounds = historyBounds();
+    var startInput = $('history-date-start');
+    var endInput = $('history-date-end');
+    [startInput, endInput].forEach(function (input) {
+      if (!input) return;
+      input.min = bounds.min || '';
+      input.max = bounds.max || '';
+    });
+    if (!bounds.min) {
+      state.historyDateStart = null;
+      state.historyDateEnd = null;
+    } else {
+      if (reset || !state.historyDateStart || state.historyDateStart < bounds.min || state.historyDateStart > bounds.max) state.historyDateStart = bounds.min;
+      if (reset || !state.historyDateEnd || state.historyDateEnd < bounds.min || state.historyDateEnd > bounds.max) state.historyDateEnd = bounds.max;
+    }
+    if (startInput) startInput.value = state.historyDateStart || '';
+    if (endInput) endInput.value = state.historyDateEnd || '';
+  }
+
+  function computeHistorySync() {
+    state.historyLoading = false;
+    try {
+      state.history = E.buildRankHistory(state.games, { model: state.model, resolution: state.historyResolution });
+    } catch (err) {
+      state.history = null;
+      toast('Ranking history failed: ' + (err && err.message ? err.message : String(err)), 'error');
+    }
+    applyHistoryDates(historyResetPending);
+    historyResetPending = false;
+    renderRankHistory();
+  }
+
+  function ensureHistoryWorker() {
+    if (historyWorker) return historyWorker;
+    if (historyWorkerDisabled || typeof Worker === 'undefined') return null;
+    try {
+      var worker = new Worker('rank-history-worker.js');
+      worker.onmessage = handleHistoryMessage;
+      worker.onerror = function () {
+        historyWorkerDisabled = true;
+        historyWorker = null;
+        if (state.historyLoading) computeHistorySync();
+      };
+      historyWorker = worker;
+    } catch (err) {
+      historyWorkerDisabled = true;
+      historyWorker = null;
+    }
+    return historyWorker;
+  }
+
+  function handleHistoryMessage(event) {
+    var data = event.data || {};
+    if (data.requestId !== state.historyRequestId) return;
+    state.historyLoading = false;
+    if (data.error) {
+      state.history = null;
+      toast('Ranking history failed: ' + data.error, 'error');
+    } else {
+      state.history = data.history || null;
+    }
+    applyHistoryDates(historyResetPending);
+    historyResetPending = false;
+    renderRankHistory();
+  }
+
+  function requestRankHistory(resetRange) {
+    state.historyRequestId++;
+    state.historyLoading = true;
+    state.history = null;
+    historyResetPending = !!resetRange;
+    renderRankHistory();
+    var worker = ensureHistoryWorker();
+    if (worker) {
+      try {
+        worker.postMessage({
+          requestId: state.historyRequestId,
+          games: cloneGames(state.games),
+          model: state.model,
+          resolution: state.historyResolution
+        });
+        return;
+      } catch (err) {
+        historyWorkerDisabled = true;
+        historyWorker = null;
+      }
+    }
+    computeHistorySync();
+  }
+
+  function onHistoryDateInput() {
+    var bounds = historyBounds();
+    var startInput = $('history-date-start');
+    var endInput = $('history-date-end');
+    function clampDate(value) {
+      if (!value) return null;
+      if (!bounds.min) return null;
+      if (value < bounds.min) return bounds.min;
+      if (value > bounds.max) return bounds.max;
+      return value;
+    }
+    state.historyDateStart = clampDate(startInput ? startInput.value : '') || (bounds.min ? bounds.min : null);
+    state.historyDateEnd = clampDate(endInput ? endInput.value : '') || (bounds.max ? bounds.max : null);
+    if (startInput) startInput.value = state.historyDateStart || '';
+    if (endInput) endInput.value = state.historyDateEnd || '';
+    renderRankHistory();
+  }
+
+  function resetHistoryDates() {
+    state.historyDateStart = null;
+    state.historyDateEnd = null;
+    applyHistoryDates(true);
+    renderRankHistory();
+  }
+
+  function setHistoryScope(scope) {
+    var next = scope === 'all' ? 'all' : 'top10';
+    if (next === state.historyScope) return;
+    state.historyScope = next;
+    updateControls();
+    renderRankHistory();
+  }
+
+  function setHistoryResolution(resolution) {
+    var next = resolution === 'daily' ? 'daily' : 'weekly';
+    if (next === state.historyResolution) return;
+    state.historyResolution = next;
+    updateControls();
+    requestRankHistory(false);
+  }
+
+  function historyTooltip(teamName, point) {
+    return teamName + '\n' + point.date +
+      '\nRank: #' + point.rank + ' \u00b7 Record: ' + point.wins + '-' + point.losses +
+      '\nRaw Pts: ' + fmtRating(point.raw) + ' \u00b7 Z-Score: ' + signedZ(point.z);
+  }
+
+  function renderRankHistory() {
+    var container = $('rank-history-container');
+    if (!container) return;
+    var svg = $('rank-history-svg');
+    var empty = $('rank-history-empty');
+    var loading = $('rank-history-loading');
+
+    function showEmpty(message) {
+      if (loading) loading.classList.add('hidden');
+      if (svg) { svg.classList.add('hidden'); svg.innerHTML = ''; }
+      if (empty) { empty.textContent = message; empty.classList.remove('hidden'); }
+    }
+
+    if (state.historyLoading) {
+      if (loading) loading.classList.remove('hidden');
+      if (svg) svg.classList.add('hidden');
+      if (empty) empty.classList.add('hidden');
+      return;
+    }
+    if (loading) loading.classList.add('hidden');
+
+    var history = state.history;
+    if (!history || !history.dates || !history.dates.length) {
+      showEmpty(state.games.length ? 'No ranking snapshots available.' : 'No ranking history yet — add a match or load the sample dataset.');
+      return;
+    }
+
+    var datesAll = history.dates;
+    var start = state.historyDateStart || datesAll[0];
+    var end = state.historyDateEnd || datesAll[datesAll.length - 1];
+    if (start > end) {
+      showEmpty('The "From" date is after the "To" date — adjust the date range.');
+      return;
+    }
+    var dates = datesAll.filter(function (date) { return date >= start && date <= end; });
+    if (!dates.length) {
+      showEmpty('No ranking snapshots in the selected date range.');
+      return;
+    }
+    var positionByDate = new Map();
+    dates.forEach(function (date, index) { positionByDate.set(date, index); });
+
+    var scopeAll = state.historyScope === 'all';
+    var topTen = topTenNames(state.analysis);
+    var selected = state.selected;
+    var displayed = [];
+    history.teams.forEach(function (team, teamIndex) {
+      var points = [];
+      team.points.forEach(function (point) {
+        var position = positionByDate.get(point.date);
+        if (position === undefined) return;
+        points.push({
+          date: point.date, dateIndex: position, rank: point.rank,
+          raw: point.raw, z: point.z, wins: point.wins, losses: point.losses
+        });
+      });
+      if (!points.length) return;
+      if (!scopeAll && !topTen.has(team.name) && selected !== team.name) return;
+      displayed.push({ name: team.name, color: HISTORY_PALETTE[teamIndex % HISTORY_PALETTE.length], points: points });
+    });
+    if (!displayed.length) {
+      showEmpty('No teams have ranking data in the selected date range.');
+      return;
+    }
+    if (!svg) return;
+    svg.classList.remove('hidden');
+    if (empty) empty.classList.add('hidden');
+
+    var maxRank = 1;
+    displayed.forEach(function (team) {
+      team.points.forEach(function (point) { if (point.rank > maxRank) maxRank = point.rank; });
+    });
+    var width = Math.max(320, container.clientWidth || 900);
+    var viewHeight = Math.max(220, container.clientHeight || 420);
+    var pad = { top: 22, right: width < 560 ? 104 : 136, bottom: 36, left: 40 };
+    var plotW = Math.max(60, width - pad.left - pad.right);
+    /* One rank row per label height keeps each end label exactly at its line end; tall charts scroll vertically. */
+    var plotH = Math.max(Math.max(60, viewHeight - pad.top - pad.bottom), (maxRank - 1) * HISTORY_RANK_GAP);
+    var height = pad.top + plotH + pad.bottom;
+    svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
+    svg.style.height = height + 'px';
+    function f(v) { return Number(v).toFixed(2); }
+    function xAt(index) { return dates.length <= 1 ? pad.left + plotW / 2 : pad.left + (index / (dates.length - 1)) * plotW; }
+    function yAt(rank) { return maxRank <= 1 ? pad.top + plotH / 2 : pad.top + ((rank - 1) / (maxRank - 1)) * plotH; }
+
+    var parts = [];
+    var yStep = Math.max(1, Math.ceil(maxRank / 10));
+    for (var r = 1; r <= maxRank; r++) {
+      if (!(r === 1 || r === maxRank || (r - 1) % yStep === 0)) continue;
+      var gy = yAt(r);
+      parts.push('<line x1="' + f(pad.left) + '" y1="' + f(gy) + '" x2="' + f(pad.left + plotW) + '" y2="' + f(gy) + '" stroke="#1e293b" stroke-width="1"/>');
+      parts.push('<text class="rank-history-rank-label" x="' + f(pad.left - 8) + '" y="' + f(gy + 3.5) + '" text-anchor="end" fill="#64748b" font-size="10">#' + r + '</text>');
+    }
+
+    var maxLabels = dates.length === 1 ? 1 : Math.min(dates.length, Math.max(2, Math.floor(plotW / 84)));
+    var shortDates = dates.length > 7;
+    var lastIndex = -1;
+    for (var li = 0; li < maxLabels; li++) {
+      var dateIndex = maxLabels === 1 ? 0 : Math.round(li * (dates.length - 1) / (maxLabels - 1));
+      if (dateIndex === lastIndex) continue;
+      lastIndex = dateIndex;
+      var dateText = shortDates ? dates[dateIndex].slice(5) : dates[dateIndex];
+      parts.push('<text class="rank-history-x-label" x="' + f(xAt(dateIndex)) + '" y="' + f(pad.top + plotH + 20) + '" text-anchor="middle" fill="#64748b" font-size="10">' + esc(dateText) + '</text>');
+    }
+
+    var ordered = displayed.slice().sort(function (a, b) {
+      if (a.name === selected) return 1;
+      if (b.name === selected) return -1;
+      return 0;
+    });
+    var labels = [];
+    ordered.forEach(function (team) {
+      var isSelected = selected === team.name;
+      var dim = !!selected && !isSelected;
+      var color = isSelected ? HISTORY_SELECTED : team.color;
+      var opacity = dim ? 0.25 : (selected ? 1 : 0.9);
+      var strokeWidth = isSelected ? 3.2 : (selected ? 1.6 : 2);
+      var lastPoint = team.points[team.points.length - 1];
+      var group = '<g class="rank-history-team' + (isSelected ? ' selected' : '') + '" data-team="' + esc(team.name) + '" opacity="' + opacity + '">';
+      if (team.points.length > 1) {
+        var d = 'M ' + f(xAt(team.points[0].dateIndex)) + ' ' + f(yAt(team.points[0].rank));
+        for (var i = 1; i < team.points.length; i++) {
+          var p0 = team.points[i - 1];
+          var p1 = team.points[i];
+          var x0 = xAt(p0.dateIndex), y0 = yAt(p0.rank);
+          var x1 = xAt(p1.dateIndex), y1 = yAt(p1.rank);
+          var xm = (x0 + x1) / 2;
+          d += ' C ' + f(xm) + ' ' + f(y0) + ', ' + f(xm) + ' ' + f(y1) + ', ' + f(x1) + ' ' + f(y1);
+        }
+        group += '<path d="' + d + '" fill="none" stroke="' + color + '" stroke-width="' + strokeWidth + '" stroke-linecap="round" stroke-linejoin="round"><title>' + esc(historyTooltip(team.name, lastPoint)) + '</title></path>';
+      }
+      team.points.forEach(function (point) {
+        group += '<circle cx="' + f(xAt(point.dateIndex)) + '" cy="' + f(yAt(point.rank)) + '" r="' + (isSelected ? 4 : 2.8) + '" fill="' + color + '" stroke="#090d16" stroke-width="1.5"><title>' + esc(historyTooltip(team.name, point)) + '</title></circle>';
+      });
+      group += '</g>';
+      parts.push(group);
+      labels.push({ name: team.name, rank: lastPoint ? lastPoint.rank : 1, y: yAt(lastPoint ? lastPoint.rank : 1), selected: isSelected });
+    });
+
+    /* Ranks are unique per snapshot and every rank row is at least HISTORY_RANK_GAP tall, so labels never collide. */
+    labels.forEach(function (label) { label.labelY = label.y; });
+    var lastDate = dates[dates.length - 1];
+    var labelX = pad.left + plotW + 10;
+    var maxChars = Math.max(8, Math.floor(pad.right / 6.6) - 2);
+    var labelsHtml = labels.map(function (label) {
+      var text = '#' + label.rank + ' ' + label.name;
+      if (text.length > maxChars) text = text.slice(0, maxChars - 1) + '\u2026';
+      var fill = label.selected ? HISTORY_SELECTED : (selected ? '#64748b' : '#cbd5e1');
+      return '<g class="rank-history-team rank-history-label' + (label.selected ? ' selected' : '') + '" data-team="' + esc(label.name) + '">' +
+        '<title>' + esc('#' + label.rank + ' ' + label.name + ' \u00b7 ' + lastDate) + '</title>' +
+        '<text x="' + f(labelX) + '" y="' + f(label.labelY + 3.5) + '" fill="' + fill + '" font-size="10" font-weight="' + (label.selected ? '700' : '600') + '">' + esc(text) + '</text></g>';
+    }).join('');
+    parts.push('<g class="rank-history-labels">' + labelsHtml + '</g>');
+    svg.innerHTML = parts.join('');
+  }
+
   /* ---------- pipeline ---------- */
 
   function render() {
@@ -723,6 +1059,7 @@
     renderCaption(state.analysis);
     renderRankings(state.analysis);
     renderGraph(state.analysis);
+    renderRankHistory();
   }
 
   function selectTeam(team) {
@@ -742,6 +1079,7 @@
     renderCaption(state.analysis);
     renderGraph(state.analysis, { reseed: !!opts.reseed, fit: !!opts.fit });
     updateControls();
+    requestRankHistory(true);
   }
 
   function applyModel() {
@@ -758,6 +1096,7 @@
     updateControls();
     snapshotRanks();
     applyModel();
+    requestRankHistory(false);
   }
 
   function setLayout(mode) {
@@ -921,6 +1260,36 @@
       if (button) button.addEventListener('click', function () { setLayout(mode); });
     });
 
+    [['history-scope-top10', 'top10'], ['history-scope-all', 'all']].forEach(function (pair) {
+      var button = $(pair[0]);
+      if (button) button.addEventListener('click', function () { setHistoryScope(pair[1]); });
+    });
+    [['history-res-weekly', 'weekly'], ['history-res-daily', 'daily']].forEach(function (pair) {
+      var button = $(pair[0]);
+      if (button) button.addEventListener('click', function () { setHistoryResolution(pair[1]); });
+    });
+    ['history-date-start', 'history-date-end'].forEach(function (id) {
+      var input = $(id);
+      if (input) input.addEventListener('change', onHistoryDateInput);
+    });
+    var resetDates = $('history-reset-dates');
+    if (resetDates) resetDates.addEventListener('click', resetHistoryDates);
+    var historyContainer = $('rank-history-container');
+    if (historyContainer) {
+      historyContainer.addEventListener('click', function (event) {
+        var target = event.target.closest ? event.target.closest('[data-team]') : null;
+        if (target) selectTeam(target.getAttribute('data-team'));
+      });
+    }
+    var resizeRaf = 0;
+    window.addEventListener('resize', function () {
+      if (resizeRaf) return;
+      resizeRaf = requestAnimationFrame(function () {
+        resizeRaf = 0;
+        renderRankHistory();
+      });
+    });
+
     var center = $('btn-center-graph');
     if (center) center.addEventListener('click', function () { fitView(true); });
 
@@ -931,6 +1300,7 @@
         if (!state.analysis) return;
         renderGraph(state.analysis, { reseed: true });
         renderRankings(state.analysis);
+        renderRankHistory();
       });
     }
 
@@ -1037,7 +1407,7 @@
   function boot() {
     state.games = cloneGames(PRESET);
     state.model = 'path';
-    state.layout = 'circle';
+    state.layout = 'tiered';
     refreshTeams();
     setDefaultDate();
     updateControls();

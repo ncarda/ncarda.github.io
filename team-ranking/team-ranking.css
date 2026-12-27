@@ -4,6 +4,7 @@
 
 .tool-container {
     --graph-height: 620px;
+    --history-height: 440px;
     max-width: 1200px;
     display: flex;
     flex-direction: column;
@@ -427,6 +428,40 @@
 .modal-actions { display: flex; justify-content: flex-end; gap: 0.5rem; padding-top: 0.25rem; }
 
 @media (max-width: 640px) {
-    .tool-container { --graph-height: 460px; }
+    .tool-container { --graph-height: 460px; --history-height: 340px; }
     .form-row { grid-template-columns: 1fr; }
 }
+
+/* Ranking history */
+.rank-history-canvas { height: var(--history-height); overflow-x: hidden; overflow-y: auto; }
+.rank-history-svg { display: block; width: 100%; user-select: none; }
+.rank-history-svg text { font-family: var(--font-sans); }
+.rank-history-svg .rank-history-x-label,
+.rank-history-svg .rank-history-rank-label { font-family: var(--font-mono); }
+.rank-history-team { cursor: pointer; }
+.rank-history-team path { pointer-events: stroke; }
+.rank-history-team:hover path { stroke-width: 3; }
+
+.rank-history-loading {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: rgba(9, 13, 22, 0.72);
+    color: var(--text-subtle);
+    font-size: 0.85rem;
+    text-align: center;
+}
+
+.history-date-field { display: inline-flex; align-items: center; gap: 0.35rem; }
+.history-date-label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-subtle);
+}
+.history-date-field .form-input { width: auto; padding: 0.32rem 0.5rem; font-size: 0.74rem; border-radius: 6px; }
