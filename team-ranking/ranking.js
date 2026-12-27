@@ -583,6 +583,91 @@
     };
   }
 
+  /* ---------- cumulative rank history ---------- */
+
+  /* Daily snapshots use every unique game date; weekly snapshots take the latest
+     game date in each Sunday-start calendar week and always include the earliest
+     and latest dates. Snapshot d ranks every game with date <= d. */
+  function buildRankHistory(rawGames, options) {
+    var opts = options || {};
+    var resolution = opts.resolution === 'daily' ? 'daily' : 'weekly';
+    var model = opts.model === 'massey' ? 'massey' : 'path';
+    var entries = [];
+    (rawGames || []).forEach(function (game) {
+      var parsed = parseDate(game && game.date);
+      if (parsed.ok) entries.push({ game: game, day: parsed.day });
+    });
+    entries.sort(function (a, b) { return a.day - b.day; });
+
+    var uniqueDays = [];
+    entries.forEach(function (entry) {
+      if (uniqueDays.length === 0 || uniqueDays[uniqueDays.length - 1] !== entry.day) uniqueDays.push(entry.day);
+    });
+
+    var snapshotDays = [];
+    if (uniqueDays.length > 0) {
+      if (resolution === 'daily') {
+        snapshotDays = uniqueDays.slice();
+      } else {
+        var firstDay = uniqueDays[0];
+        var bucket = null;
+        uniqueDays.forEach(function (day) {
+          /* Epoch day 0 (1970-01-01) is a Thursday; +4 shifts week boundaries to Sunday. */
+          var index = Math.floor((day + 4) / 7);
+          if (bucket !== null && index !== bucket.index) {
+            snapshotDays.push(bucket.lastDay);
+            bucket = null;
+          }
+          if (bucket === null) bucket = { index: index, lastDay: day };
+          else bucket.lastDay = day;
+        });
+        if (bucket !== null) snapshotDays.push(bucket.lastDay);
+        if (snapshotDays[0] !== firstDay) snapshotDays.unshift(firstDay);
+      }
+    }
+
+    var dates = snapshotDays.map(dayNumberToISO);
+    var teamMap = new Map();
+    var allTeams = new Set();
+    entries.forEach(function (entry) {
+      allTeams.add(entry.game.winner);
+      allTeams.add(entry.game.loser);
+    });
+
+    var upto = [];
+    var cursor = 0;
+    snapshotDays.forEach(function (day, dateIndex) {
+      while (cursor < entries.length && entries[cursor].day <= day) {
+        upto.push(entries[cursor].game);
+        cursor++;
+      }
+      var analysis = buildAnalysis(upto, { model: model, referenceDate: dates[dateIndex] });
+      analysis.ranks.forEach(function (row) {
+        var team = teamMap.get(row.name);
+        if (!team) {
+          team = { name: row.name, points: [] };
+          teamMap.set(row.name, team);
+        }
+        team.points.push({
+          date: dates[dateIndex],
+          dateIndex: dateIndex,
+          rank: row.rank,
+          raw: row.raw,
+          z: row.z,
+          wins: row.wins,
+          losses: row.losses
+        });
+      });
+    });
+
+    return {
+      dates: dates,
+      resolution: resolution,
+      teams: Array.from(teamMap.values()),
+      totalTeams: allTeams.size
+    };
+  }
+
   return {
     MODELS: MODELS,
     TIME_DECAY_FLOOR: TIME_DECAY_FLOOR,
@@ -612,6 +697,7 @@
     computeMassey: computeMassey,
     autoGamma: autoGamma,
     standardize: standardize,
-    buildAnalysis: buildAnalysis
+    buildAnalysis: buildAnalysis,
+    buildRankHistory: buildRankHistory
   };
 });

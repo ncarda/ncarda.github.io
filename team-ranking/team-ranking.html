@@ -162,13 +162,46 @@
             <section class="card">
                 <div class="card-header">
                     <div>
+                        <h2 class="card-header-title"><i class="fa-solid fa-chart-line" aria-hidden="true"></i> Ranking History</h2>
+                        <p class="hint">Cumulative rank per snapshot date through that date; scroll for deeper ranks; click a line, dot, or label to select the team.</p>
+                    </div>
+                    <div class="toolbar">
+                        <div class="segmented" role="group" aria-label="History team scope">
+                            <button aria-pressed="true" class="active" id="history-scope-top10" title="Show the top 10 teams" type="button">Top 10</button>
+                            <button aria-pressed="false" id="history-scope-all" title="Show every team" type="button">All Teams</button>
+                        </div>
+                        <div class="segmented" role="group" aria-label="History snapshot resolution">
+                            <button aria-pressed="true" class="active" id="history-res-weekly" title="Weekly snapshots — latest game date per calendar week (Sunday start)" type="button">Weekly</button>
+                            <button aria-pressed="false" id="history-res-daily" title="Daily snapshots — one per game date" type="button">Daily</button>
+                        </div>
+                        <label class="history-date-field" for="history-date-start">
+                            <span class="history-date-label">From</span>
+                            <input type="date" class="form-input mono" id="history-date-start">
+                        </label>
+                        <label class="history-date-field" for="history-date-end">
+                            <span class="history-date-label">To</span>
+                            <input type="date" class="form-input mono" id="history-date-end">
+                        </label>
+                        <button class="link-btn" id="history-reset-dates" type="button">Reset Dates</button>
+                    </div>
+                </div>
+                <div class="graph-canvas rank-history-canvas" id="rank-history-container">
+                    <svg class="rank-history-svg hidden" id="rank-history-svg" role="img" aria-label="Team ranking history bump chart"></svg>
+                    <div class="graph-empty" id="rank-history-empty">No ranking history yet — add a match or load the sample dataset.</div>
+                    <div class="rank-history-loading hidden" id="rank-history-loading" role="status" aria-live="polite">Calculating ranking history…</div>
+                </div>
+            </section>
+
+            <section class="card">
+                <div class="card-header">
+                    <div>
                         <h2 class="card-header-title"><i class="fa-solid fa-circle-nodes" aria-hidden="true"></i> Graph Visualization</h2>
                         <p class="hint">Click a node to highlight win/loss lineages.</p>
                     </div>
                     <div class="toolbar">
                         <div class="segmented" role="group" aria-label="Graph layout">
-                            <button aria-pressed="false" id="graph-layout-tiered" title="Deterministic tier layout — one row per rating tier" type="button">Tiered</button>
-                            <button aria-pressed="true" class="active" id="graph-layout-circle" title="Circular layout of the teams" type="button">Circular</button>
+                            <button aria-pressed="true" class="active" id="graph-layout-tiered" title="Deterministic tier layout — one row per rating tier (default)" type="button">Tiered</button>
+                            <button aria-pressed="false" id="graph-layout-circle" title="Circular layout of the teams" type="button">Circular</button>
                         </div>
                         <button aria-label="Center view" class="btn btn-secondary btn-sm" id="btn-center-graph" title="Center View" type="button"><i class="fa-solid fa-expand" aria-hidden="true"></i></button>
                     </div>
@@ -255,7 +288,7 @@
                         <li><strong>Arcs:</strong> each arrow points from winner to loser; hover for date, scores, MOV, saturation weight, time-decay factor, final attenuated MOV and a parallel-game count. Arcs between teams in the same tier (loops and repeated matchups) are drawn curved so they stay readable.</li>
                         <li><strong>Nodes:</strong> gold marks #1, green marks strongly positive z-scores, slate marks strongly negative ones; hover shows the active model's rating, z-score and record.</li>
                         <li><strong>Highlighting:</strong> click a node (or a row in Ratings &amp; Rankings) to highlight its lineage — upstream teams that beat it in orange, downstream teams it beat in green, with unrelated nodes and arcs dimmed. Direct outgoing arcs from the selected team are colored green and direct incoming arcs orange; further lineage arcs are drawn dimmed in blue so the direct results stand out, and they return to full strength when the selection is cleared. Click it again, double-click the canvas, or click the row again to clear. Selecting a node animates the view to focus it; clearing the selection leaves the current zoom and pan untouched.</li>
-                        <li><strong>Tiered layout:</strong> teams are split into five equal-sized tiers (quintiles) by rating rank — strongest tier first — with one row per tier sorted by rank; wide tiers wrap into several rows. <strong>Circular layout</strong> (default) places the same teams around a circle.</li>
+                        <li><strong>Tiered layout</strong> (default): teams are split into five equal-sized tiers (quintiles) by rating rank — strongest tier first — with one row per tier sorted by rank; wide tiers wrap into several rows. <strong>Circular layout</strong> places the same teams around a circle.</li>
                         <li><strong>View controls:</strong> drag nodes to reposition; drag the background to pan; scroll or pinch to zoom. Center View refits the whole graph, and Reset Layout restores the deterministic seed positions.</li>
                         <li><strong>Data:</strong> Add Match Result appends a game from date, winner team, winner score, loser team and loser score; Match History lists date, teams, scores, MOV and time-decayed attenuated MOV, and supports deletion and CSV export; Import Matches and Export Matches both use the format Date, Winner, WinnerScore, Loser, LoserScore in append or replace mode.</li>
                     </ul>

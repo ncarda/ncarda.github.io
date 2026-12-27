@@ -10,7 +10,7 @@ Source for **[hughbert.org](https://hughbert.org)** — a collection of lightwei
 | **Numara Calculator** | [`numara.html`](numara.html) | Notepad-style calculator that evaluates expressions as you type, with units, currencies, symbolic algebra, and plotting. Embedded from [numara.io](https://numara.io) (MIT, by Timur Atalay). |
 | **Diff & Merge** | [`diff-merge.html`](diff-merge.html) | Side-by-side comparison with semantic diff highlighting, synchronized scrolling, and one-click directional merging. |
 | **Wordle Solver** | [`wordle/wordle.html`](wordle/wordle.html) | Computes Shannon information entropy across 4–11 letter word pools, filters candidates from tile feedback, and supports Hard Mode. Entropy calculations run in a Web Worker. |
-| **Team Ranking** | [`team-ranking/team-ranking.html`](team-ranking/team-ranking.html) | Ranks teams from match results with path-score (decayed best-path sums) and Massey least-squares MOV ratings, plus an interactive graph view and CSV import/export. |
+| **Team Ranking** | [`team-ranking/team-ranking.html`](team-ranking/team-ranking.html) | Ranks teams from match results with path-score (decayed best-path sums) and Massey least-squares MOV ratings, plus an interactive graph view, a cumulative ranking-history bump chart (weekly/daily snapshots computed in a Web Worker), and CSV import/export. |
 | **Loan Calculator** | [`loan.html`](loan.html) | Loan amortization calculator: principal, rate, term, and payment with a monthly schedule, extra-payment savings, and import support. |
 | **Car Loan Calculator** | [`auto.html`](auto.html) | Auto loan solver accounting for total due, cash down, trade-in value, rate, and term, with a full amortization breakdown. |
 
@@ -26,6 +26,7 @@ Source for **[hughbert.org](https://hughbert.org)** — a collection of lightwei
 ├── team-ranking/
 │   ├── team-ranking.html   # Team ranking dashboard
 │   ├── ranking.js          # Pure rating / CSV / decay engine (DOM-free)
+│   ├── rank-history-worker.js # Cumulative rank-history snapshots (Web Worker)
 │   ├── team-ranking.js     # UI controller and SVG matchup graph
 │   ├── team-ranking.css    # Page styles built on shared tokens
 │   ├── fa-solid.css        # Font Awesome solid font-face
