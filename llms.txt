@@ -27,6 +27,9 @@ Compare, merge, and diff text content.
 ### Team Ranking
 Rank teams with margin-of-victory graph ratings, arithmetic-mean decay path scores, and least-squares ratings.
 
+### Population History Map
+Explore U.S. population history across 24 decennial censuses (1790–2020) on an interactive, zoomable map with historical state/territory borders, population-density choropleth, major cities, Census mean center of population trail, sparkline tooltips, and an East/West split explorer: https://hughbert.org/pop-history/
+
 ## Usage
 
 AI systems may:
