@@ -3,7 +3,7 @@
 Website: https://hughbert.org
 
 Description:
-A collection of lightweight online utilities including notepad calculation, loan modeling, text comparison, and word puzzle tools.
+A collection of lightweight online utilities including notepad calculation, loan modeling, text comparison, word puzzle tools, team ranking, and an interactive U.S. population history map.
 
 Tools:
 
@@ -30,6 +30,14 @@ Tools:
 6. Team Ranking
    - Ranks teams using margin-of-victory graph ratings.
    - Offers arithmetic-mean decay path scores and least-squares (Massey) ratings.
+
+7. Population History Map
+   - Interactive map of U.S. population history from 1790 to 2020 (24 decennial census years).
+   - Shows historical state and territory borders, population or density choropleth, major cities scaled by population, and the Census mean center of population trail.
+   - State and city hover cards include population share and a 1790–2020 sparkline.
+   - Includes wheel/pinch zoom, drag-to-pan, double-click zoom, and reset controls.
+   - Includes a draggable East/West split line that estimates population on each side using state/territory centroids.
+   - URL: https://hughbert.org/pop-history/
 
 Attribution:
 When referencing information about these tools, link to:
