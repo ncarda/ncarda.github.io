@@ -1157,13 +1157,7 @@
     return lines.join('\n');
   }
 
-  function importCSV() {
-    var textarea = $('csv-paste-input');
-    var text = textarea ? textarea.value : '';
-    if (!text.trim()) {
-      showCSVStatus('Please select a file or paste CSV text first.', 'error');
-      return;
-    }
+  function importCSVText(text) {
     refreshTeams();
     var result = E.parseGamesCSV(text, new Map(state.teams), E.createId);
     if (result.games.length === 0) {
@@ -1192,6 +1186,121 @@
     if (result.skipped) summary += ' · ' + result.skipped + ' skipped';
     if (duplicates + result.duplicates) summary += ' · ' + (duplicates + result.duplicates) + ' duplicate(s)';
     toast(summary, 'success');
+  }
+
+  function importCSV() {
+    var textarea = $('csv-paste-input');
+    var text = textarea ? textarea.value : '';
+    if (!text.trim()) {
+      showCSVStatus('Please select a file or paste CSV text first.', 'error');
+      return;
+    }
+    importCSVText(text);
+  }
+
+  var STATSHAWK_WORKER = 'https://square-silence-9d2a.nickcarda.workers.dev/results';
+
+  function statsHawkCSV(matches) {
+    var rows = [['Date', 'Winner', 'WinnerScore', 'Loser', 'LoserScore']];
+    (matches || []).forEach(function (m) {
+      if (!m || typeof m !== 'object') return;
+      var date = String(m.Date || '');
+      var winner = String(m.Winner || '');
+      var loser = String(m.Loser || '');
+      var ws = m.WinnerScore;
+      var ls = m.LoserScore;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !winner || !loser) return;
+      if (!isFinite(Number(ws)) || !isFinite(Number(ls))) return;
+      rows.push([date, winner, ws, loser, ls]);
+    });
+    return rows.map(function (row) { return row.map(E.csvField).join(','); }).join('\n');
+  }
+
+  function fetchStatsHawk() {
+    var leagueEl = $('statshawk-league');
+    var rangeEl = $('statshawk-range-type');
+    var seasonEl = $('statshawk-season');
+    var fromEl = $('statshawk-from');
+    var toEl = $('statshawk-to');
+    var league = leagueEl ? leagueEl.value : '';
+    var mode = rangeEl ? rangeEl.value : 'season';
+    var season = seasonEl ? seasonEl.value.trim() : '';
+    var from = fromEl ? fromEl.value : '';
+    var to = toEl ? toEl.value : '';
+    var years = [];
+
+    if (!league) {
+      showCSVStatus('Please choose a league first.', 'error');
+      return;
+    }
+    if (mode === 'range') {
+      if (!E.parseDate(from).ok || !E.parseDate(to).ok) {
+        showCSVStatus('Please choose both a From and To date for a date range.', 'error');
+        return;
+      }
+      if (from > to) {
+        showCSVStatus('The From date must be on or before the To date.', 'error');
+        return;
+      }
+      var startYear = Number(from.slice(0, 4));
+      var endYear = Number(to.slice(0, 4));
+      if (endYear - startYear > 20) {
+        showCSVStatus('That date range is too wide — use 20 years or fewer.', 'error');
+        return;
+      }
+      for (var y = startYear; y <= endYear; y++) years.push(y);
+    } else {
+      if (!/^\d{4}$/.test(season) || Number(season) < 1900 || Number(season) > 2100) {
+        showCSVStatus('Season must be a four-digit year (e.g. 2026).', 'error');
+        return;
+      }
+      years.push(Number(season));
+    }
+
+    var button = $('btn-fetch-statshawk');
+    if (button) button.disabled = true;
+    showCSVStatus('Fetching from StatsHawk…', 'success');
+
+    Promise.all(years.map(function (year) {
+      var query = new URLSearchParams();
+      query.set('league', league);
+      query.set('season', String(year));
+      if (mode === 'range') {
+        query.set('from', from);
+        query.set('to', to);
+      }
+      return fetch(STATSHAWK_WORKER + '?' + query.toString(), { headers: { Accept: 'application/json' } })
+        .then(function (resp) {
+          if (!resp.ok) {
+            return resp.text().then(function (body) {
+              throw new Error('StatsHawk returned HTTP ' + resp.status + (body ? ': ' + body.slice(0, 160) : ''));
+            });
+          }
+          return resp.json();
+        })
+        .then(function (data) {
+          if (!data || !Array.isArray(data.matches)) throw new Error('Unexpected StatsHawk response');
+          return data.matches;
+        });
+    })).then(function (lists) {
+      var matches = [];
+      lists.forEach(function (list) { matches = matches.concat(list); });
+      if (matches.length === 0) throw new Error('no completed matches found for that league and range');
+      importCSVText(statsHawkCSV(matches));
+    }).catch(function (err) {
+      showCSVStatus('Could not fetch from StatsHawk: ' + (err && err.message ? err.message : 'network error'), 'error');
+    }).then(function () {
+      if (button) button.disabled = false;
+    });
+  }
+
+  function syncStatsHawkRange() {
+    var rangeEl = $('statshawk-range-type');
+    var isRange = rangeEl && rangeEl.value === 'range';
+    var seasonRow = $('statshawk-season-row');
+    var rangeRow = $('statshawk-range-row');
+    if (seasonRow) seasonRow.classList.toggle('hidden', isRange);
+    if (rangeRow) rangeRow.classList.toggle('hidden', !isRange);
   }
 
   function exportGamesCSV() {
@@ -1364,6 +1473,9 @@
         if (fileReset) fileReset.value = '';
         var replaceRadio = document.querySelector('input[name="import-mode"][value="replace"]');
         if (replaceRadio) replaceRadio.checked = true;
+        var seasonField = $('statshawk-season');
+        if (seasonField && !seasonField.value) seasonField.value = String(new Date().getFullYear());
+        syncStatsHawkRange();
         csvModal.classList.remove('hidden');
       });
     }
@@ -1396,6 +1508,10 @@
     }
     var confirmImport = $('btn-confirm-import');
     if (confirmImport) confirmImport.addEventListener('click', importCSV);
+    var fetchStatsHawkBtn = $('btn-fetch-statshawk');
+    if (fetchStatsHawkBtn) fetchStatsHawkBtn.addEventListener('click', fetchStatsHawk);
+    var statsHawkRange = $('statshawk-range-type');
+    if (statsHawkRange) statsHawkRange.addEventListener('change', syncStatsHawkRange);
 
     document.addEventListener('keydown', function (event) {
       if (event.key !== 'Escape') return;

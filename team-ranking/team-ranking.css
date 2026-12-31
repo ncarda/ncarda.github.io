@@ -71,6 +71,10 @@
     gap: 0.75rem;
 }
 
+.sh-row-league { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); }
+.sh-row-season { grid-template-columns: 9rem; }
+.sh-row-range { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+
 .preset-row {
     display: flex;
     gap: 0.5rem;
@@ -430,6 +434,7 @@
 @media (max-width: 640px) {
     .tool-container { --graph-height: 460px; --history-height: 340px; }
     .form-row { grid-template-columns: 1fr; }
+    .sh-row-league, .sh-row-season, .sh-row-range { grid-template-columns: 1fr; }
 }
 
 /* Ranking history */
